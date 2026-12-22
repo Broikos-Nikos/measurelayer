@@ -1,0 +1,68 @@
+# measurelayer
+
+### The definitions did the work. The format they were written in did not.
+
+**[The page is live.](https://broikos-nikos.github.io/measurelayer/)**
+Pick a question and watch the same model answer it three ways.
+
+One small model wrote SQL for the same **40** questions about one shop, three times over: with the schema alone, with a **2,443** character markdown glossary, and with an ontology in Turtle carrying the same definitions. It returned the right answer in **26**, **71** and **76** percent of sampled runs.
+
+![One question about gross sales answered three ways. With the schema alone, the query sums every order and returns 7945.81, which the page marks wrong. With the markdown glossary and with the ontology it joins paid invoices and returns 7142.44, the amount the shop's own books give](docs/measurelayer.png)
+
+That is the real page, taken by `npm run capture`.
+
+## The result nobody publishes
+
+Both texts are far above the schema alone, and **neither is above the other**. By question majority the glossary beat the schema on **20** questions and lost on **3**; the ontology beat it on **20** and lost on **2**; the ontology and the glossary split **5** to **4**.
+
+| compared | the first wins | the second wins | exact McNemar |
+|---|---|---|---|
+| the glossary against the schema | 20 | 3 | p 0.0005 |
+| the ontology against the schema | 20 | 2 | p 0.0001 |
+| the ontology against the glossary | 5 | 4 | p 1 |
+
+The two texts disagree on **9** of the **40** questions, in both directions, with no pattern by term. With 40 paired questions a difference under about 15 points between them would not show at all, so this says they are indistinguishable here, not that they are equivalent.
+
+The gain came from the definitions. It did not come from the format.
+
+## Every sampled run
+
+| what the model was given | runs | right | right, percent | SQL errors |
+|---|---|---|---|---|
+| the schema alone | 120 | 31 | 26 | 3 |
+| the markdown glossary | 120 | 85 | 71 | 9 |
+| the ontology | 120 | 91 | 76 | 8 |
+
+Without definitions the model guessed the shop's meaning and guessed wrong: gross sales over every order with the cancelled ones included, "open" as pending only, the average taken over all orders rather than paid ones.
+
+## What definitions cost
+
+They are not free. **3** questions the schema alone got right were lost with the glossary and **2** with the ontology, from longer queries that referenced an unjoined table, dropped the SELECT, or added a filter nobody asked for. Both texts also say that a shipped or delivered order is a paid order, and in both conditions the model still read "paid order" as `status = 'paid'` on two questions.
+
+## What this is not evidence for
+
+**In all three conditions the model wrote the SQL.** The texts changed what it knew, not who computed the figure. A 71 percent guess is a better guess and still a guess, so nothing here shows that a business figure has stopped being one. The part of this project that would show that, a compiled measure layer where the model picks a defined measure and code assembles the query, is not in this repository yet and has no recorded run, so it is not claimed anywhere on the page.
+
+**The ontology here is Turtle read as text in a prompt.** Nothing reasons over it, validates against it, or serves it to anything. An ontology's other uses, validation, governance and many consumers sharing one definition, are not measured here at all.
+
+## The gates
+
+```
+npm run check:replay      re-runs all 480 recorded queries against the committed
+                          database, compares every row, and recomputes every
+                          verdict with the bench's own grading rule
+npm run check:claims      every figure in this README, the page head and the
+                          About box against the committed runs
+npm run check:page        every figure on the rendered page, the three columns in
+                          the order they appear on screen, and both texts whole
+npm run check:fold        the comparison begins on the first screen at two widths
+npm run check:targets     every control at least 24 by 24 at three widths
+```
+
+`check:replay` is the one this project needed most. The percentages above are counts of a verdict, so a verdict nobody recomputed is a percentage nobody checked. It reimplements the bench's rule rather than trusting the flag: a scalar answer is right when one row carries a value within a cent and a part in ten thousand of the gold, and a list answer is right when the set of values in any one column equals the gold set.
+
+## The run behind the figures
+
+One model, **Qwen3-4B-Instruct-2507 Q4_K_M**, recorded **2026-12-21**: 40 questions, **3** sampled trials each at temperature **0.7** plus one greedy trial, over one synthetic shop of **40** customers, **200** orders, **150** invoices and **10** refunds. The questions, both texts and the gold answers were written by the same hand.
+
+Licensed MIT.

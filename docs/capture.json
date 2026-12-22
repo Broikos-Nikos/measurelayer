@@ -1,0 +1,38 @@
+{
+ "why": "The words on screen when docs/measurelayer.png was taken. check:capture holds the README to them.",
+ "taken": "2026-12-22",
+ "viewport": {
+  "width": 1280,
+  "height": 1000
+ },
+ "deviceScaleFactor": 2,
+ "question": "What were our gross sales in November 2026?",
+ "columns": [
+  "the schema alone",
+  "the markdown glossary",
+  "the ontology"
+ ],
+ "verdicts": [
+  "wrong",
+  "wrong",
+  "wrong",
+  "right",
+  "right",
+  "right",
+  "right",
+  "right",
+  "right"
+ ],
+ "answers": [
+  "7945.81",
+  "7945.81",
+  "7945.81",
+  "7142.44",
+  "7142.44",
+  "7142.44",
+  "7142.44",
+  "7142.44",
+  "7142.44"
+ ],
+ "words": "THE SCHEMA ALONE RUN 1 OF 3 SELECT SUM(o.amount_eur) AS gross_sales FROM orders o WHERE strftime('%Y-%m', o.order_date) = '2026-11' NOT THE ANSWER THE SHOP GIVES 7945.81 wrong RUN 2 OF 3 SELECT SUM(o.amount_eur) AS gross_sales FROM orders o WHERE strftime('%Y-%m', o.order_date) = '2026-11' NOT THE ANSWER THE SHOP GIVES 7945.81 wrong RUN 3 OF 3 SELECT SUM(o.amount_eur) AS gross_sales FROM orders o WHERE strftime('%Y-%m', o.order_date) = '2026-11' NOT THE ANSWER THE SHOP GIVES 7945.81 wrong THE MARKDOWN GLOSSARY RUN 1 OF 3 SELECT SUM(o.amount_eur) AS gross_sales FROM orders o WHERE o.status IN ('paid', 'shipped', 'delivered') AND strftime('%Y-%m', o.order_date) = '2026-11' THE ANSWER THE SHOP GIVES 7142.44 right RUN 2 OF 3 SELECT SUM(o.amount_eur) AS gross_sales FROM orders o WHERE o.status IN ('paid', 'shipped', 'delivered') AND strftime('%Y-%m', o.order_date) = '2026-11' THE ANSWER THE SHOP GIVES 7142.44 right RUN 3 OF 3 SELECT SUM(o.amount_eur) AS gross_sales FROM orders o WHERE o.status IN ('paid', 'shipped', 'delivered') AND strftime('%Y-%m', o.order_date) = '2026-11' THE ANSWER THE SHOP GIVES 7142.44 right THE ONTOLOGY RUN 1 OF 3 SELECT SUM(o.amount_eur) AS gross_sales FROM orders o WHERE o.status IN ('paid', 'shipped', 'delivered') AND strftime('%Y-%m', o.order_date) = '2026-11' THE ANSWER THE SHOP GIVES 7142.44 right RUN 2 OF 3 SELECT SUM(o.amount_eur) AS gross_sales FROM orders o WHERE o.status IN ('paid', 'shipped', 'delivered') AND strftime('%Y-%m', o.order_date) = '2026-11' THE ANSWER THE SHOP GIVES 7142.44 right RUN 3 OF 3 SELECT SUM(o.amount_eur) AS gross_sales FROM orders o WHERE o.status IN ('paid', 'shipped', 'delivered') AND strftime('%Y-%m', o.order_date) = '2026-11' THE ANSWER THE SHOP GIVES 7142.44 right"
+}
