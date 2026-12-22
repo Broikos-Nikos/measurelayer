@@ -75,6 +75,37 @@ const majority = (c: Condition, id: string): boolean => {
 
 const DISAGREE = data.questions.filter((q) => majority('glossary', q.id) !== majority('ontology', q.id)).map((q) => q.id)
 
+/**
+ * The smallest difference between the two texts this test could have called
+ * significant, computed here the way tools/figures.ts computes it.
+ *
+ * The page said "about 15 points" until the audit, which was typed, was wrong,
+ * and was too small: only the discordant questions carry information, and the
+ * smallest split of them that reaches p below 0.05 is the figure below.
+ */
+const SMALLEST = (() => {
+  const d = DISAGREE.length
+  const choose = (n: number, k: number): number => {
+    let r = 1
+    for (let j = 0; j < k; j++) r = (r * (n - j)) / (j + 1)
+    return r
+  }
+  const p = (n: number, k: number): number => {
+    let sum = 0
+    for (let i = 0; i <= k; i++) sum += choose(n, i)
+    return Math.min(1, (2 * sum) / 2 ** n)
+  }
+  let smallest = -1
+  for (let k = 0; k <= Math.floor(d / 2); k++) if (p(d, k) < 0.05) smallest = k
+  return {
+    split: smallest >= 0 ? `${d - smallest} to ${smallest}` : 'none',
+    points: smallest >= 0 ? Math.round((1000 * (d - 2 * smallest)) / data.questions.length) / 10 : 0,
+  }
+})()
+
+/** Questions where a right verdict comes from a query that asks the wrong thing. */
+const RIGHT_WRONG = ['Q19', 'Q16']
+
 const text = (tag: string, className: string, body: string): HTMLElement => {
   const node = document.createElement(tag)
   if (className) node.className = className
@@ -163,10 +194,12 @@ const drawTotals = (): void => {
   el('[data-totals]').replaceChildren(table)
 
   el('[data-totals-caption]').textContent =
-    `Both texts are far above the schema alone and neither is above the other: by question majority they split ` +
-    `and disagree on ${DISAGREE.length} of ${data.questions.length} questions, in both directions, with no pattern by term. ` +
-    `With ${data.questions.length} paired questions a difference under about 15 points between them would not show at all, so this says they are ` +
-    `indistinguishable here, not that they are equivalent.`
+    `Both texts are far above the schema alone and neither is above the other: by question majority they ` +
+    `disagree on ${DISAGREE.length} of ${data.questions.length} questions, in both directions, with no pattern by term. ` +
+    `Only those ${DISAGREE.length} carry information, and the smallest split of them this test could have called significant is ` +
+    `${SMALLEST.split}, which is ${SMALLEST.points} points of ${data.questions.length}. So they are indistinguishable here, not equivalent: a real gap ` +
+    `smaller than that could not have shown. And a verdict is the value this database gives rather than a query that asks the right ` +
+    `question: on ${RIGHT_WRONG.join(' and ')} a query that asks for the wrong thing is graded right because the two numbers coincide here.`
 }
 
 const drawTexts = (): void => {
@@ -194,6 +227,8 @@ const drawLimits = (): void => {
       `One model, ${data.model}, on one synthetic shop of ${data.shop.customers} customers and ${data.shop.orders} orders. No real person and no real money.`,
       `${data.questions.length} questions written by the same hand as both texts and as the gold answers. A large difference shows; a small one does not.`,
       'In all three conditions the model wrote the SQL. These texts changed what it knew, not who computed the figure, so none of this is evidence that a business figure has stopped being a guess.',
+      'There is no measure layer in this repository yet. The part of this project where the model picks a defined measure and code assembles the query has no recorded run, so nothing here is a measurement of it.',
+      'A verdict here is the value this database gives, not a query that asks the right question. On Q19 a query that counts from the start of this month is graded right for a question about last month, and on Q16 one that counts invoices is graded right for a question about customers, because on this shop the numbers coincide.',
       `Definitions cost something too: ${data.questions.filter((q) => majority('schema', q.id) && !majority('glossary', q.id)).length} questions the schema alone got right were lost with the glossary, from longer queries that referenced an unjoined table, dropped the SELECT, or added a filter nobody asked for.`,
       'The ontology is Turtle read as text in a prompt. Nothing here reasons over it, validates against it, or serves it to anything, so this is not a measurement of what an ontology is for.',
       'A larger model may use an ontology\u2019s structure in ways a 4B model does not. That is the obvious next test and it is not this one.',

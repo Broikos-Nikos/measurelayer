@@ -21,6 +21,7 @@
   },
   "include": [
     "src",
-    "tools"
+    "tools",
+    "vite.config.ts"
   ]
 }

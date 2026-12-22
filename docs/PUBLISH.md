@@ -6,18 +6,20 @@ Everything the repository needs to exist on GitHub, written down before the repo
 
 **Description**, 350 characters or fewer, and it carries the figures:
 
-> One small model wrote SQL for the same 40 questions about one shop, three times over: with the schema alone, with a 2,443 character markdown glossary, and with an ontology carrying the same definitions. Right in 26, 71 and 76 percent of runs. The two texts are indistinguishable.
+> One small model wrote SQL for the same 40 questions about one shop, three times over: with the schema alone, with a 2,443 character markdown glossary, and with an ontology carrying the same definitions. Right in 26, 71 and 76 percent of sampled runs. The two texts are indistinguishable.
 
 **Homepage**: `https://broikos-nikos.github.io/measurelayer/`
 
 **Topics**, ten, the maximum GitHub shows without a fold:
 
 ```
-text-to-sql  semantic-layer  ontology  llm-evaluation  benchmark
-sqlite  business-glossary  typescript  rag  data-modeling
+text-to-sql  business-glossary  ontology  llm-evaluation  benchmark
+sqlite  null-result  typescript  prompt-engineering  data-modeling
 ```
 
-`text-to-sql` and `semantic-layer` are the two that matter. Somebody choosing between a glossary and an ontology for an agent searches one of them, and what they find everywhere else is a vendor's case for the expensive end. The thing nobody else has published is this comparison on one dataset with both texts in the repository to read.
+`text-to-sql` and `business-glossary` are the two that matter. Somebody choosing between a glossary and an ontology for an agent searches one of them, and what they find everywhere else is a vendor's case for the expensive end. What this adds is the comparison on one dataset with both texts in the repository to read.
+
+`semantic-layer` and `rag` were on this list until the audit and are off it. A semantic layer is what the part of this project that is not built yet would be, and a topic that promises it is a claim made in metadata where no gate reads.
 
 `ontology` is on the list because that is what the expensive end is called and because the people looking for this are looking for that word. The README's own headline says the format did not do the work.
 

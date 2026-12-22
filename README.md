@@ -7,11 +7,11 @@ Pick a question and watch the same model answer it three ways.
 
 One small model wrote SQL for the same **40** questions about one shop, three times over: with the schema alone, with a **2,443** character markdown glossary, and with an ontology in Turtle carrying the same definitions. It returned the right answer in **26**, **71** and **76** percent of sampled runs.
 
-![One question about gross sales answered three ways. With the schema alone, the query sums every order and returns 7945.81, which the page marks wrong. With the markdown glossary and with the ontology it joins paid invoices and returns 7142.44, the amount the shop's own books give](docs/measurelayer.png)
+![One question about gross sales answered three ways. With the schema alone, the query sums every order in the month and returns 7945.81, which the page marks wrong. With the markdown glossary and with the ontology it filters on the three statuses the definitions call paid and returns 7142.44, the amount the shop's own books give](docs/measurelayer.png)
 
 That is the real page, taken by `npm run capture`.
 
-## The result nobody publishes
+## Neither text is above the other
 
 Both texts are far above the schema alone, and **neither is above the other**. By question majority the glossary beat the schema on **20** questions and lost on **3**; the ontology beat it on **20** and lost on **2**; the ontology and the glossary split **5** to **4**.
 
@@ -21,7 +21,7 @@ Both texts are far above the schema alone, and **neither is above the other**. B
 | the ontology against the schema | 20 | 2 | p 0.0001 |
 | the ontology against the glossary | 5 | 4 | p 1 |
 
-The two texts disagree on **9** of the **40** questions, in both directions, with no pattern by term. With 40 paired questions a difference under about 15 points between them would not show at all, so this says they are indistinguishable here, not that they are equivalent.
+The two texts disagree on **9** of the **40** questions, in both directions, with no pattern by term. Only those 9 carry information, and the smallest split of them this test could have called significant is **8 to 1**, which is **17.5** points of 40. So this says the two texts are indistinguishable here, not that they are equivalent: a real gap smaller than that could not have shown.
 
 The gain came from the definitions. It did not come from the format.
 
@@ -37,7 +37,16 @@ Without definitions the model guessed the shop's meaning and guessed wrong: gros
 
 ## What definitions cost
 
-They are not free. **3** questions the schema alone got right were lost with the glossary and **2** with the ontology, from longer queries that referenced an unjoined table, dropped the SELECT, or added a filter nobody asked for. Both texts also say that a shipped or delivered order is a paid order, and in both conditions the model still read "paid order" as `status = 'paid'` on two questions.
+They are not free. **3** questions the schema alone got right were lost with the glossary and **2** with the ontology, from longer queries that referenced an unjoined table, dropped the SELECT, or added a filter nobody asked for. Both texts also say that a shipped or delivered order is a paid order, and in both conditions the model still read "paid order" as `status = 'paid'` on **Q21** and **Q26**.
+
+## What "right" means here
+
+A verdict on this page is **the value this database gives**, not a query that asks the right question. The two come apart, and the honest way to say so is with the cases.
+
+* **Q19, "how many orders were cancelled last month".** A query that counts from the start of *this* month is graded right, because on this data this month's cancellations happen to come to the same number as last month's.
+* **Q16, "how many customers have an outstanding invoice".** A query that counts unpaid *invoices* rather than customers is graded right, because here the two counts coincide.
+
+Both of those are in the schema-alone column, so this flatters the condition with the lowest score and does not change the ordering. It does mean a percentage here is the share of runs that produced the right number on one shop, and that some of those runs would produce the wrong number on another. The gold query for every question is in the repository, so a reader can see what the right question was.
 
 ## What this is not evidence for
 

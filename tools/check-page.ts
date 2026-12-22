@@ -78,37 +78,147 @@ try {
   else if (shipped !== readmeHeadline) fail('the markup headline and the README headline are different sentences', `page:   ${JSON.stringify(shipped)}\n      README: ${JSON.stringify(readmeHeadline)}`)
   else console.log(`  ok      the shipped headline is the README's: ${JSON.stringify(shipped)}`)
 
-  /* ---- the comparison ---- */
-  const columns = await page.evaluate(() =>
-    [...document.querySelectorAll('.arm')]
-      .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
-      .map((arm) => ({
-        name: arm.querySelector('.arm__name')?.textContent?.trim() ?? '',
-        verdicts: [...arm.querySelectorAll('.verdict')].map((x) => x.textContent?.trim() ?? ''),
-      })),
-  )
+  /* ---- the comparison ----
+   *
+   * Six ways past the first version of this check, every one of them found by
+   * the audit and every one now closed:
+   *
+   *   one CSS order property swapping two columns, which passed because the
+   *     question it opens on has identical verdicts in both and the column
+   *     names were never compared;
+   *   display: none on a column, whose rect sorts first at zero while
+   *     textContent still reads it;
+   *   the same column at zero width;
+   *   the totals row labels swapped, so the page credited the glossary with the
+   *     ontology's score;
+   *   the order changed at phone width only, which a check at one width cannot
+   *     see;
+   *   the picker hidden.
+   *
+   * So each column is held to its own condition by name, each must be visible
+   * and of real width, the table rows are held with their labels, and all of it
+   * is read at 390 as well as at 1280.
+   */
+  const readColumns = async () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#arms .arm')]
+        .map((arm) => {
+          const box = arm.getBoundingClientRect()
+          const style = getComputedStyle(arm)
+          return {
+            name: arm.querySelector('.arm__name')?.textContent?.trim() ?? '',
+            verdicts: [...arm.querySelectorAll('.verdict')].map((x) => x.textContent?.trim() ?? ''),
+            left: box.left,
+            top: box.top,
+            width: Math.round(box.width),
+            height: Math.round(box.height),
+            /* A column collapsed with width: 0 still reports its padding, 32
+               pixels of it here, so "invisible" is not enough. Clipped content
+               is the signal: scrollWidth past clientWidth means the reader is
+               being shown part of a column. */
+            clipped: arm.scrollWidth > arm.clientWidth + 1,
+            hidden: style.display === 'none' || style.visibility === 'hidden' || box.width < 1 || box.height < 1,
+          }
+        })
+        /* Reading order, which is top before left. At phone width the columns
+           stack and share a left edge, so sorting by left alone kept document
+           order and an `order` property applied only on phones was invisible. */
+        .sort((a, b) => (Math.abs(a.top - b.top) > 4 ? a.top - b.top : a.left - b.left)),
+    )
 
-  if (columns.length !== CONDITIONS.length) {
-    fail(`the page draws ${columns.length} columns and the comparison has ${CONDITIONS.length}`)
-  } else {
-    /* The question the page opens on, which is the comparison it is about. */
+  const NAMES: Record<string, string> = { schema: 'the schema alone', glossary: 'the markdown glossary', ontology: 'the ontology' }
+
+  for (const width of [1400, 390]) {
+    await page.setViewportSize({ width, height: 1200 })
+    await page.waitForTimeout(150)
+    const columns = await readColumns()
+
+    if (columns.length !== CONDITIONS.length) {
+      fail(`at ${width} the page draws ${columns.length} columns and the comparison has ${CONDITIONS.length}`)
+      continue
+    }
+
+    const invisible = columns.filter((c) => c.hidden)
+    if (invisible.length > 0) {
+      fail(
+        `at ${width}, ${invisible.length} of the ${columns.length} columns is not visible`,
+        invisible.map((c) => `${JSON.stringify(c.name)} ${c.width} by ${c.height}`).join('; ') + '. A column a reader cannot see is a comparison with a column missing.',
+      )
+      continue
+    }
+
+    /* And of a real width, which is the other way to hide one. */
+    const widest = Math.max(...columns.map((c) => c.width))
+    const narrow = columns.filter((c) => c.width * 2 < widest || c.clipped)
+    if (narrow.length > 0) {
+      fail(
+        `at ${width}, ${narrow.length} of the ${columns.length} columns is collapsed`,
+        narrow.map((c) => `${JSON.stringify(c.name)} ${c.width} wide against ${widest}${c.clipped ? ', content clipped' : ''}`).join('; ') +
+          '. A column squeezed to its padding is a column nobody reads.',
+      )
+      continue
+    }
+
     const opensOn = await page.evaluate(() => (document.querySelector('#question') as HTMLSelectElement).value)
     for (const [i, condition] of CONDITIONS.entries()) {
+      const column = columns[i]
+      /* By name, not by position alone: two columns with the same verdicts are
+         otherwise free to swap. */
+      if (column.name !== NAMES[condition]) {
+        fail(
+          `at ${width} the column in position ${i + 1} is ${JSON.stringify(column.name)} and should be ${JSON.stringify(NAMES[condition])}`,
+          'One order property in the stylesheet moves a column, and the order left to right is what the reader reads.',
+        )
+        continue
+      }
       const recorded = data.runs.filter((r) => !r.greedy && r.question === opensOn && r.condition === condition).sort((a, b) => a.seed - b.seed)
       const want = recorded.map((r) => (r.correct ? 'right' : 'wrong'))
-      const got = columns[i].verdicts
-      if (got.join(',') !== want.join(',')) {
+      if (column.verdicts.join(',') !== want.join(',')) {
         fail(
-          `column ${i + 1} on screen does not show ${condition}'s recorded verdicts for ${opensOn}`,
-          `page:     ${got.join(', ') || 'nothing'}\n      recorded: ${want.join(', ')}\n      The columns are read left to right on screen, so one CSS order property would land here.`,
+          `at ${width} the ${condition} column does not show its recorded verdicts for ${opensOn}`,
+          `page:     ${column.verdicts.join(', ') || 'nothing'}\n      recorded: ${want.join(', ')}`,
         )
       }
     }
+
+    /* The picker, which is the only way to reach the other 39 questions. */
+    const picker = await page.evaluate(() => {
+      const el = document.querySelector('#question') as HTMLSelectElement | null
+      if (!el) return null
+      const box = el.getBoundingClientRect()
+      const style = getComputedStyle(el)
+      return { options: el.options.length, hidden: style.display === 'none' || style.visibility === 'hidden' || box.width < 1 || box.height < 1 }
+    })
+    if (!picker || picker.hidden) fail(`at ${width} the question picker is not visible`, 'It is the only way to reach the other questions.')
+    else if (picker.options !== f.questions) fail(`at ${width} the picker offers ${picker.options} questions and the runs cover ${f.questions}`)
+
+    /* The totals table, held with its labels rather than as a row of numbers. */
+    const rows = await page.evaluate(() =>
+      [...document.querySelectorAll('#totals tbody tr')].map((tr) => ({
+        label: tr.querySelector('th')?.textContent?.trim() ?? '',
+        cells: [...tr.querySelectorAll('td')].map((td) => td.textContent?.trim() ?? ''),
+      })),
+    )
+    if (rows.length !== CONDITIONS.length) {
+      fail(`at ${width} the totals table has ${rows.length} rows and there are ${CONDITIONS.length} conditions`)
+    } else {
+      for (const [i, condition] of CONDITIONS.entries()) {
+        const want = [String(f[condition].runs), String(f[condition].correct), String(f.percent[condition]), String(f[condition].errors)]
+        if (rows[i].label !== NAMES[condition]) {
+          fail(`at ${width} totals row ${i + 1} is labelled ${JSON.stringify(rows[i].label)} and should be ${JSON.stringify(NAMES[condition])}`, 'Swapping two labels credits one condition with the other\u2019s score.')
+        } else if (rows[i].cells.join(',') !== want.join(',')) {
+          fail(`at ${width} the ${condition} row says ${rows[i].cells.join(', ')} and the runs say ${want.join(', ')}`)
+        }
+      }
+    }
+
     if (failed === 0) {
-      const right = columns.map((c, i) => `${CONDITIONS[i]} ${c.verdicts.filter((v) => v === 'right').length} of ${c.verdicts.length}`).join(', ')
-      console.log(`  ok      the comparison is drawn for ${opensOn}: ${right}`)
+      console.log(`  ok      at ${width}: three visible columns in the order ${CONDITIONS.join(', ')}, their recorded verdicts, the picker, and the totals table with its labels`)
     }
   }
+
+  await page.setViewportSize({ width: 1400, height: 1200 })
+  await page.waitForTimeout(150)
 
   /* ---- both texts, because the claim is that they are indistinguishable ---- */
   const texts = await page.evaluate(() => [...document.querySelectorAll('#texts pre')].map((x) => x.textContent?.trim() ?? ''))

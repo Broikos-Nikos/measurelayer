@@ -10,8 +10,8 @@
  *    is large enough to be a screenshot of three columns of queries.
  * 2. **The README's alt text describes what was on screen.** `docs/capture.json`
  *    records the words the picture was taken over, and the alt text's claims are
- *    checked against them: both column names, the refusal code, and the shop
- *    being unchanged.
+ *    checked against them: all three condition names, and each of the two
+ *    amounts attributed to the thing that produced it.
  * 3. **The picture is of the current page.** The page is opened now, the same
  *    words are read off it, and they must still be the words in the record. A
  *    screenshot of a page that has since changed fails here rather than sitting
@@ -62,10 +62,24 @@ if (!alt) {
    * project's concepts: copied here it failed against a correct picture, which
    * is what a sed-translated gate looks like.
    */
+  /*
+   * Each amount attributed to the thing that produced it, not merely present.
+   *
+   * The audit swapped the two amounts in this sentence and both this gate and
+   * check:claims passed, because one asked whether the numbers appear and the
+   * other whether they are numbers the runs produce. Both were true of a
+   * sentence that said the opposite of the picture.
+   */
   const must: [string, boolean][] = [
     ['all three conditions', record.columns.every((c: string) => alt.toLowerCase().includes(c.replace(/^the /, '').toLowerCase()))],
-    ['the amount the schema alone returned', alt.includes(String(figures.hero.schemaAnswer))],
-    ["the amount the shop's own books give", alt.includes(String(figures.hero.gold))],
+    [
+      `the schema's own answer, ${figures.hero.schemaAnswer}, attributed to the schema`,
+      new RegExp(`schema alone[^.]*returns ${String(figures.hero.schemaAnswer).replace('.', '\\.')}`, 'i').test(alt),
+    ],
+    [
+      `the shop's own answer, ${figures.hero.gold}, attributed to the shop`,
+      new RegExp(`returns ${String(figures.hero.gold).replace('.', '\\.')}, the amount the shop`, 'i').test(alt),
+    ],
   ]
   const wrong = must.filter(([, ok]) => !ok).map(([what]) => what)
   if (wrong.length > 0) {

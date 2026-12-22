@@ -1,9 +1,9 @@
 # Build, gate and publish the page. Nothing deploys unless both jobs pass:
-# `build` typechecks and runs the source, licence, parity, declared and claims gates before vite
-# writes anything, replaying every recorded run through this repository's own server; `verify`
-# drives the built page in a browser against the same committed runs. No job runs a model: the runs
-# are recorded and the page replays them. The jobs that install packages hold no deployment
-# permission: `pages: write` and `id-token: write` are on the deploy job alone.
+# `build` typechecks and runs the source, licence, replay and claims gates before vite writes
+# anything, re-running every recorded query against the committed database and recomputing every
+# verdict; `verify` drives the built page in a browser against the same committed runs. No job runs
+# a model: the runs are recorded and the page replays them. The jobs that install packages hold no
+# deployment permission: `pages: write` and `id-token: write` are on the deploy job alone.
 
 name: pages
 

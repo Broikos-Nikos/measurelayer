@@ -61,7 +61,7 @@ const metaContent = (selector: string): string | null => {
 const HEAD_SENTENCE =
   `One small model wrote SQL for the same ${f.questions} questions about one shop, three times over: with the schema alone, ` +
   `with a ${f.glossaryChars.toLocaleString()} character markdown glossary, and with an ontology carrying the same definitions. ` +
-  `Right in ${f.percent.schema}, ${f.percent.glossary} and ${f.percent.ontology} percent of runs.`
+  `Right in ${f.percent.schema}, ${f.percent.glossary} and ${f.percent.ontology} percent of sampled runs.`
 
 for (const tag of ['description', 'og:description']) {
   const got = metaContent(tag)
@@ -87,6 +87,11 @@ const CLAIMS: [string, string, number?][] = [
   ['what definitions cost', `**${f.definitionsLost.glossary.length}** questions the schema alone got right were lost with the glossary and **${f.definitionsLost.ontology.length}** with the ontology`],
   ['the replay count in the gate list', `re-runs all ${data.runs.length} recorded queries against the committed`],
   ['the model and the date', `**${f.model}**, recorded **${f.recorded}**`],
+  ['the smallest difference this test could show', `the smallest split of them this test could have called significant is **${f.smallestDetectable.split}**, which is **${f.smallestDetectable.points}** points of ${f.questions}`],
+  ['the first right-for-the-wrong-reason question', `**${f.rightForTheWrongReason[0]}, "how many orders were cancelled last month".**`],
+  ['the second right-for-the-wrong-reason question', `**${f.rightForTheWrongReason[1]}, "how many customers have an outstanding invoice".**`],
+  ['the guess that is still a guess', `A ${f.percent.glossary} percent guess is a better guess and still a guess`],
+  ['the two questions that read paid as a status', `read "paid order" as \`status = 'paid'\` on **Q21** and **Q26**`],
   ['the trials and the shop', `${f.questions} questions, **${f.trials}** sampled trials each at temperature **${f.temperature}** plus one greedy trial, over one synthetic shop of **${f.shop[0]}** customers, **${f.shop[1]}** orders, **${f.shop[2]}** invoices and **${f.shop[3]}** refunds`],
 ]
 
@@ -127,23 +132,39 @@ const PRODUCED = new Set<string>(
     MIN_TARGET,
     FOLD_SIZES.length,
     TARGET_SIZES.length,
-    /* The grading rule's own tolerance, stated in the README and implemented in
-       check:replay: a cent plus a part in ten thousand. */
-    15,
+    /* GitHub's own limit on a repository description, which docs/PUBLISH.md
+       states as the rule the About box is written to. Not a figure from the
+       runs, and named here rather than whitelisted silently. */
+    350,
+    /* The smallest difference between the two texts this test could have
+       called significant, and the split behind it, both computed. The README
+       said "about 15 points" and this gate whitelisted 15 as the grading rule's
+       tolerance, which it is not: the tolerance is a cent plus a part in ten
+       thousand and the two have nothing to do with each other. */
+    f.smallestDetectable.points,
+    ...f.smallestDetectable.split.split(' to '),
+    f.smallestDetectable.discordant,
   ].map(String),
 )
 
 const NUMBER = /(?<![\w.])\d[\d,]*(?:\.\d+)?(?![\w])/g
-const stray = [...new Set((readme.match(NUMBER) ?? []).map((n) => n.replace(/,/g, '')))].filter(
-  (n) => !PRODUCED.has(n) && !PRODUCED.has(Number(n).toLocaleString()),
-)
-if (stray.length > 0) {
-  fail(
-    `the README states ${stray.length} number${stray.length === 1 ? '' : 's'} the runs do not produce`,
-    stray.join(', ') + '. Either it is wrong, or it belongs in PRODUCED above with its source named.',
+/* The About box carries figures too, and until the audit nothing scanned it:
+   an edit there passed every gate. */
+for (const [name, body] of [
+  ['README.md', readme],
+  ['docs/PUBLISH.md', publish],
+] as const) {
+  const stray = [...new Set((body.match(NUMBER) ?? []).map((n) => n.replace(/,/g, '')))].filter(
+    (n) => !PRODUCED.has(n) && !PRODUCED.has(Number(n).toLocaleString()),
   )
-} else {
-  console.log('  ok      every number in README.md is one the runs, the shop or a named rule produce')
+  if (stray.length > 0) {
+    fail(
+      `${name} states ${stray.length} number${stray.length === 1 ? '' : 's'} the runs do not produce`,
+      stray.join(', ') + '. Either it is wrong, or it belongs in PRODUCED above with its source named.',
+    )
+  } else {
+    console.log(`  ok      every number in ${name} is one the runs, the shop or a named rule produce`)
+  }
 }
 
 if (failed > 0) {

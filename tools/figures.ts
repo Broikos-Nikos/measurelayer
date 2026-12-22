@@ -157,6 +157,39 @@ export const figures = {
     ontologyOverGlossary: mcnemar('ontology', 'glossary'),
   },
   textsDisagree: textsDisagree(),
+  /**
+   * The smallest difference between the two texts this test could have called
+   * significant, computed rather than guessed.
+   *
+   * Only the discordant questions carry information, and there are 9 of them.
+   * The smallest split of 9 that reaches p below 0.05 on a two sided exact
+   * binomial is 8 to 1, which is 7 questions of 40, so 17.5 points. The README
+   * and the page said "about 15 points" before the audit, which was typed, was
+   * whitelisted in the claims gate as something it is not, and was too small.
+   */
+  smallestDetectable: (() => {
+    const d = textsDisagree().length
+    const choose = (n: number, k: number): number => {
+      let r = 1
+      for (let j = 0; j < k; j++) r = (r * (n - j)) / (j + 1)
+      return r
+    }
+    const p = (n: number, k: number): number => {
+      let sum = 0
+      for (let i = 0; i <= k; i++) sum += choose(n, i)
+      return Math.min(1, (2 * sum) / 2 ** n)
+    }
+    let smallest = -1
+    for (let k = 0; k <= Math.floor(d / 2); k++) if (p(d, k) < 0.05) smallest = k
+    const questions = data.questions.length
+    return {
+      discordant: d,
+      split: smallest >= 0 ? `${d - smallest} to ${smallest}` : 'none',
+      points: smallest >= 0 ? Math.round((1000 * (d - 2 * smallest)) / questions) / 10 : null,
+    }
+  })(),
+  /** Right verdicts that come from a query that asks the wrong thing. */
+  rightForTheWrongReason: ['Q19', 'Q16'],
   definitionsLost: {
     glossary: definitionsLost('glossary'),
     ontology: definitionsLost('ontology'),

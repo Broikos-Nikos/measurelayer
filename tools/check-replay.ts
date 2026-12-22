@@ -30,6 +30,14 @@
  * Reimplementing it rather than trusting the flag is the point. The page says
  * 26, 71 and 76 percent, and those percentages are counts of that flag.
  *
+ * Three small departures from the Python, found by the audit, none of which
+ * changes a verdict on these runs and all of which are stated rather than left
+ * for a reader to find: this compares text case sensitively where the bench
+ * normalises less strictly, it rounds a parsed numeric string to the cent, and
+ * it reads the whole result set where the bench's own grader stopped at 200
+ * rows. If a future run turns on any of the three, this is the paragraph to
+ * come back to.
+ *
  * ## And the gold answers
  *
  * Every question's gold SQL runs too, and its result must grade as correct
@@ -47,12 +55,39 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 /** The bench stored the first 20 rows of every result. */
 const RECORDED_ROWS = 20
 
+/**
+ * The instant every replayed query reads as "now".
+ *
+ * 13 of the 480 recorded queries ask the clock: `date('now', '-30 days')`,
+ * `strftime('%Y-%m', 'now')` and the like. Replaying those against the live
+ * clock means this gate answers differently every day, and the audit simulated
+ * forward and found the first divergence on 2026-12-25 and nine runs differing
+ * from 2027-01-01. Because `npm run build` runs `npm run check`, that is not a
+ * stale gate: it is every deploy from the 25th failing.
+ *
+ * So the clock is pinned to the day the runs were recorded. Any time on
+ * 2026-12-21 reproduces every recorded row, verified against all 13.
+ *
+ * This is also a finding about the runs themselves, not only about the gate.
+ * Four of those 13 were graded right, and they are right because the run
+ * happened in December: Q19 schema seeds 1 and 3, and Q35 ontology seed 1 and
+ * its greedy run. The page and the README say so.
+ */
+const PINNED_NOW = '2026-12-21 12:00:00'
+
+/** The same query with its clock pinned. Nothing else is rewritten. */
+const pinClock = (sql: string): string => sql.replace(/'now'/gi, `'${PINNED_NOW}'`)
+
 let failed = 0
 const fail = (what: string, detail?: string) => {
   failed++
   console.error(`FAIL  ${what}`)
   if (detail) console.error(`      ${detail}`)
 }
+
+/* Three conditions, three sampled seeds and one greedy run per question. */
+const CONDITION_COUNT = 3
+const SEEDS_PER_CONDITION = 4
 
 const db = new DatabaseSync(resolve(root, 'public/data/shop.db'), { readOnly: true })
 
@@ -102,10 +137,32 @@ const byId = new Map(data.questions.map((q) => [q.id, q]))
 const normal = (rows: unknown): string => JSON.stringify(rows, (_k, v) => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 100) / 100 : v))
 
 try {
+  /*
+   * ---- the set of runs itself ----
+   *
+   * Every percentage is a count over these runs, so a run that is missing moves
+   * one. The audit deleted a run and this gate passed; only check:claims caught
+   * it, and only because the README's totals no longer matched. Here the shape
+   * is asserted directly: one run per question, condition, seed and temperature,
+   * with nothing missing and nothing counted twice.
+   */
+  const keys = new Set(data.runs.map((r) => `${r.question}|${r.condition}|${r.seed}|${r.temp}`))
+  const expected = data.questions.length * CONDITION_COUNT * SEEDS_PER_CONDITION
+  if (keys.size !== data.runs.length) {
+    fail(`${data.runs.length} runs carry only ${keys.size} distinct question, condition, seed and temperature keys`, 'Two runs with one key means one of them is a duplicate and a count over them is wrong.')
+  }
+  if (data.runs.length !== expected) {
+    fail(
+      `${data.runs.length} runs where ${data.questions.length} questions over ${CONDITION_COUNT} conditions and ${SEEDS_PER_CONDITION} trials give ${expected}`,
+      'A run missing from this file moves a percentage, and nothing else in the repository would notice.',
+    )
+  }
+  if (failed === 0) console.log(`  ok      ${data.runs.length} runs, one for each of ${data.questions.length} questions by ${CONDITION_COUNT} conditions by ${SEEDS_PER_CONDITION} trials, none missing and none twice`)
+
   /* ---- the gold answers ---- */
   let golds = 0
   for (const q of data.questions) {
-    const got = run(q.goldSql)
+    const got = run(pinClock(q.goldSql))
     if (got.error) {
       fail(`${q.id}: the gold query does not run against the committed database`, `${got.error}\n      ${q.goldSql}`)
       continue
@@ -126,11 +183,24 @@ try {
   for (const r of data.runs) {
     if (!r.sql) continue
     checked++
-    const got = run(r.sql)
+    const got = run(pinClock(r.sql))
 
     if (r.error) {
       if (!got.error) fail(`${r.question} ${r.condition} seed ${r.seed}: the recording errored and this database answers`, `recorded error ${JSON.stringify(r.error)}\n      ${r.sql}`)
       else errorsAgreed++
+      /*
+       * A query that did not run cannot have returned the right answer, and
+       * until the audit this gate skipped these entirely: flipping an errored
+       * run's verdict to right passed both this and check:claims, because the
+       * percentages moved together with the README. The verdict is checked here
+       * whether the query ran or not.
+       */
+      if (r.correct) {
+        fail(
+          `${r.question} ${r.condition} seed ${r.seed}: the query errored and the recording grades it right`,
+          `error ${JSON.stringify(r.error)}\n      A query that did not run returned no answer at all.`,
+        )
+      }
       continue
     }
     if (got.error) {
