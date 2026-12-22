@@ -78,6 +78,19 @@ const PINNED_NOW = '2026-12-21 12:00:00'
 /** The same query with its clock pinned. Nothing else is rewritten. */
 const pinClock = (sql: string): string => sql.replace(/'now'/gi, `'${PINNED_NOW}'`)
 
+/**
+ * A clock the pin above does not reach.
+ *
+ * `pinClock` rewrites `'now'` and nothing else, so `CURRENT_TIMESTAMP`, a
+ * double quoted `"now"`, or `date()` with no time value all still read the
+ * machine's clock and bring back the failure the pin exists to prevent. No run
+ * recorded so far uses those spellings, which is exactly why this is here: part
+ * two records new model-written SQL, and a model writes whichever spelling it
+ * likes. Respelling one query with `CURRENT_TIMESTAMP` passed this gate today
+ * and would have failed it from the 25th.
+ */
+const RESIDUAL_CLOCK = /\bCURRENT_(?:DATE|TIME|TIMESTAMP)\b|"now"|\b(?:date|datetime|time|julianday|unixepoch)\s*\(\s*\)/i
+
 let failed = 0
 const fail = (what: string, detail?: string) => {
   failed++
@@ -180,10 +193,40 @@ try {
   let checked = 0
   let errorsAgreed = 0
   let regraded = 0
+  let noQuery = 0
   for (const r of data.runs) {
-    if (!r.sql) continue
+    /*
+     * A run that produced no answer cannot be right, and this is asserted
+     * before anything is skipped. The first version put the errored-run check
+     * after `if (!r.sql) continue`, so a run with an empty query and a verdict
+     * of right was never examined at all: the audit forged one, moved the
+     * README, the head and the About box to match, and both gates passed.
+     */
+    if (!r.sql || r.error) {
+      if (r.correct) {
+        fail(
+          `${r.question} ${r.condition} seed ${r.seed}: the run produced no answer and the recording grades it right`,
+          r.sql ? `error ${JSON.stringify(r.error)}` : 'there is no query on this run at all',
+        )
+      }
+    }
+    if (!r.sql) {
+      noQuery++
+      continue
+    }
     checked++
-    const got = run(pinClock(r.sql))
+
+    const pinned = pinClock(r.sql)
+    const residual = pinned.match(RESIDUAL_CLOCK)
+    if (residual) {
+      fail(
+        `${r.question} ${r.condition} seed ${r.seed}: the query reads a clock the pin does not rewrite, ${JSON.stringify(residual[0])}`,
+        `Only 'now' is pinned. This query answers differently on a different day, which is the failure PINNED_NOW exists to prevent.\n      ${r.sql.replace(/\s+/g, ' ').slice(0, 160)}`,
+      )
+      continue
+    }
+
+    const got = run(pinned)
 
     if (r.error) {
       if (!got.error) fail(`${r.question} ${r.condition} seed ${r.seed}: the recording errored and this database answers`, `recorded error ${JSON.stringify(r.error)}\n      ${r.sql}`)
@@ -236,6 +279,7 @@ try {
 
   if (failed === 0) {
     console.log(`  ok      ${checked} recorded queries replayed, every row the same to the ${RECORDED_ROWS} the bench kept, including ${errorsAgreed} that error in both`)
+    if (noQuery > 0) console.log(`  ok      ${noQuery} runs carry no query, every one of them graded wrong`)
     console.log(`  ok      ${regraded} recorded verdicts recomputed from the database with the bench's own rule, every one the same`)
   }
 } finally {

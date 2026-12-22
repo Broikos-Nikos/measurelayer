@@ -66,7 +66,7 @@ try {
     if (visible < WANT_VISIBLE) {
       fail(
         `at ${viewport.width}x${viewport.height} the comparison starts at ${seen.top} against a fold of ${seen.fold}`,
-        `${visible} pixels of it are on the first screen and the rule is ${WANT_VISIBLE}. The page is one request answered two ways, and a reader who cannot see both answers has been given the conclusion instead.`,
+        `${visible} pixels of it are on the first screen and the rule is ${WANT_VISIBLE}. The page is one question answered three ways, and a reader who cannot see both answers has been given the conclusion instead.`,
       )
     } else {
       console.log(

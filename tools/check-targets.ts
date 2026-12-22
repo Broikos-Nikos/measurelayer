@@ -35,7 +35,7 @@ try {
     const page = await browser.newPage({ viewport })
     await page.goto(server.url, { waitUntil: 'networkidle' })
 
-    /* The heatmap draws after the first paint, and the controls are laid out
+    /* The comparison draws after the first paint, and the controls are laid out
        beside it, so a measurement taken before it has drawn is a measurement
        of a page that is still moving. */
     await page.waitForFunction((selector) => (document.querySelector(selector)?.children.length ?? 0) > 0, '#arms', {

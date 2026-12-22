@@ -63,3 +63,25 @@ Every figure reproduced. What did not hold was the gates: one blocker, three gat
 
 Two of the auditor's answers to my own questions are worth keeping here. The set comparison cannot pass on the wrong column, because no set answer in this run has a second column. The 20 row cap hides nothing: only one query exceeds it, and it is wrong either way.
 
+## The re-check of `cbe5081`
+
+Every break from the first round failed as it should. The re-check then found one false sentence of mine and eight more ways past the gates, three of them medium.
+
+| id | severity | status | what |
+|---|---|---|---|
+| `ML20` | medium | fixed | `ML7` above said "the page and the README now say so" about the four runs that are right only because of December. Neither said anything: those runs were named in a gate's header and nowhere a reader looks. The README has a section on it now and the page a line, both with computed figures, and `check:claims` holds all three. A finding's own row claiming a fix that was not made is worse than the finding. |
+| `ML21` | medium | fixed | An empty query still forged a verdict: `if (!r.sql) continue` ran before the errored-run check, so a run with no query graded right was never examined, and moving the README, the head and the About box together passed both gates. Runs with no query or an error are asserted wrong before anything is skipped. No recorded run has an empty query, so this was latent for part two, which records new model-written SQL. |
+| `ML22` | medium | fixed | The page's evidence was not held, only its verdict words. Showing the glossary's query in every card, so the schema column displayed a paid-status query beside a wrong verdict, passed both `check:page` and `check:capture`; so did showing the gold answer under every wrong card. Each card's query and answer are now held to the run they belong to. |
+| `ML23` | low | fixed | Four more ways to hide a column, each confirmed: `opacity: 0`, moving it to left -2849, an order change applied only between 600 and 900 pixels wide, and `visibility: hidden` on the verdict word, which still reads back through `textContent`. The gate checks effective opacity up the tree, requires each box inside the page's horizontal bounds, checks the computed visibility of every `.verdict`, `.answer` and `.sql`, and reads at 768 as well as 1400 and 390. |
+| `ML24` | low | fixed | `pinClock` rewrote `'now'` and nothing else, so `CURRENT_TIMESTAMP`, a double quoted `"now"` or `date()` with no argument would read the machine's clock unpinned. No recorded run uses those spellings and part two will record new ones, so the gate fails on any clock read the pin does not rewrite. |
+| `ML25` | low | fixed | `check:source` read the page script line by line, so a template literal spanning two lines was never scanned. It reads whole-file literals now. |
+| `ML26` | low | fixed | The README said the two coincidence cases "flatter the condition with the lowest score and do not change the ordering". Only the two cases were verified here; the auditor's own regrade against perturbed shops found coincidences in all three conditions. The sentence says what was verified and that the count is not measured in this repository. |
+| `ML27` | low | fixed | Sibling text left in three tool headers: `check:fold` and `capture` described one request answered two ways, and `check:targets` mentioned a heatmap. |
+| `ML28` | nit | fixed | The two questions named as right for the wrong reason were typed with nothing asserting they are recorded right. They are checked against the runs, and the gate throws if either stops being a majority-right schema run. |
+
+The auditor also corrected one of its own round-one findings: its `T0` break was a valid cast and broke nothing, so the typechecker was never the hole it looked like. Worth recording in both directions.
+
+### Not done, and why
+
+The strict regrade against perturbed shops is not in this repository. The auditor's method is reproducible and it sent it, and the honest options were to run it or to stop claiming anything that rests on it. The README now rests on nothing that rests on it, and the regrade belongs in part two, where code computes the figures and a measure that survives a perturbed shop is the point rather than an aside.
+

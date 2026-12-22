@@ -76,12 +76,22 @@ for (const raw of files) {
     if (EN_EM.test(line)) fails.push(`${at} has an en or em dash`)
     if (/^\s*```/.test(line)) inCode = !inCode
     if (prose.has(rel) && !inCode && SPACED_HYPHEN.test(line.replace(/`[^`]*`/g, ''))) fails.push(`${at} uses a hyphen as a dash: ${line.trim().slice(0, 80)}`)
-    if (rel === SCRIPT_PROSE) {
-      for (const literal of stringsOf(line)) {
-        if (SPACED_HYPHEN.test(withoutInterpolations(literal))) fails.push(`${at} has a hyphen as a dash inside a string a reader sees: ${literal.trim().slice(0, 80)}`)
+
+  })
+
+  /*
+   * The page script's strings, over the whole file rather than line by line.
+   * A template literal spanning two lines was never scanned by the per-line
+   * version, and the audit slipped a dash through one.
+   */
+  if (rel === SCRIPT_PROSE) {
+    for (const literal of stringsOf(text)) {
+      if (SPACED_HYPHEN.test(withoutInterpolations(literal))) {
+        const at = `${rel}:${text.slice(0, text.indexOf(literal)).split('\n').length}`
+        fails.push(`${at} has a hyphen as a dash inside a string a reader sees: ${literal.replace(/\s+/g, ' ').trim().slice(0, 80)}`)
       }
     }
-  })
+  }
 }
 if (fails.length) { console.error(fails.map((f) => 'FAIL  ' + f).join('\n')); process.exit(1) }
 console.log(`check:source ok: ${files.length} files, no invisible character, no local path, no dash as punctuation`)

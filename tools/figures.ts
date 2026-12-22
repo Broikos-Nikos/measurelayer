@@ -188,8 +188,43 @@ export const figures = {
       points: smallest >= 0 ? Math.round((1000 * (d - 2 * smallest)) / questions) / 10 : null,
     }
   })(),
-  /** Right verdicts that come from a query that asks the wrong thing. */
-  rightForTheWrongReason: ['Q19', 'Q16'],
+  /**
+   * Runs whose query reads the clock, and the ones among them graded right.
+   *
+   * Computed, because the README used to claim the page named these and the
+   * page named none of them: 13 queries read the clock and 4 of those are right
+   * only because the run happened in December. A reader is owed both numbers
+   * and the questions they fall on.
+   */
+  clock: (() => {
+    const reads = data.runs.filter((r) => /'now'/i.test(r.sql ?? ''))
+    const right = reads.filter((r) => r.correct)
+    return {
+      runs: reads.length,
+      right: right.length,
+      questions: [...new Set(reads.map((r) => r.question))].sort(),
+      rightOn: [...new Set(right.map((r) => r.question))].sort(),
+    }
+  })(),
+  /**
+   * Right verdicts that come from a query asking the wrong thing.
+   *
+   * These two were found by reading, not by a rule, so they are named here
+   * rather than derived. What is checked is that they are what this file says
+   * they are: each must be recorded right in a majority of its trials, or the
+   * README is describing runs that do not exist.
+   */
+  rightForTheWrongReason: (() => {
+    const named = ['Q19', 'Q16'] as const
+    for (const id of named) {
+      const rs = sampled.filter((r) => r.question === id && r.condition === 'schema')
+      if (rs.length === 0) throw new Error(`${id} is named as right for the wrong reason and has no schema runs`)
+      if (rs.filter((r) => r.correct).length * 2 <= rs.length) {
+        throw new Error(`${id} is named as right for the wrong reason and is not recorded right in a majority of its schema trials`)
+      }
+    }
+    return [...named]
+  })(),
   definitionsLost: {
     glossary: definitionsLost('glossary'),
     ontology: definitionsLost('ontology'),

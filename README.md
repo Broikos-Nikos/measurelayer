@@ -46,7 +46,15 @@ A verdict on this page is **the value this database gives**, not a query that as
 * **Q19, "how many orders were cancelled last month".** A query that counts from the start of *this* month is graded right, because on this data this month's cancellations happen to come to the same number as last month's.
 * **Q16, "how many customers have an outstanding invoice".** A query that counts unpaid *invoices* rather than customers is graded right, because here the two counts coincide.
 
-Both of those are in the schema-alone column, so this flatters the condition with the lowest score and does not change the ordering. It does mean a percentage here is the share of runs that produced the right number on one shop, and that some of those runs would produce the wrong number on another. The gold query for every question is in the repository, so a reader can see what the right question was.
+Both of those are in the schema-alone column. How many such runs there are in each condition is not measured here: the two above were found by reading, and an audit of this project found coincidences in all three conditions by regrading every right run against perturbed copies of the shop. That regrade is not in this repository, so no count of them is claimed. What a percentage here means is the share of runs that produced the right number on this one shop. The gold query for every question is committed, so a reader can see what the right question was.
+
+## 13 of these queries read the clock
+
+`date('now', '-30 days')`, `strftime('%Y-%m', 'now')` and the like, on **Q18**, **Q19**, **Q23** and **Q35**. Two consequences, and the second is about the figures rather than about the gate.
+
+The gate replays them against a fixed instant on the day they were recorded, because replaying against the live clock answers differently every day: pinned, all 13 reproduce, and under a 2027 clock only 4 of 13 do.
+
+**4 of those 13 runs are graded right because the run happened in December**, on **Q19** and **Q35**. A query asking for the last 30 days, or for this month, lands on the right rows in December 2026 and would not in February 2027. They are counted in the percentages above exactly as the bench recorded them, and they are named here so that a reader can discount them.
 
 ## What this is not evidence for
 

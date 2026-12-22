@@ -38,6 +38,12 @@ const fail = (what: string, detail?: string) => {
   if (detail) console.error(`      ${detail}`)
 }
 
+/** A list as the prose writes one: bold, comma separated, "and" before the last. */
+const list = (items: readonly string[]): string => {
+  const bold = items.map((x) => `**${x}**`)
+  return bold.length < 2 ? bold.join('') : `${bold.slice(0, -1).join(', ')} and ${bold.at(-1)}`
+}
+
 const f = figures
 
 /* ---- the shop, which two files describe from two sources ---- */
@@ -92,6 +98,9 @@ const CLAIMS: [string, string, number?][] = [
   ['the second right-for-the-wrong-reason question', `**${f.rightForTheWrongReason[1]}, "how many customers have an outstanding invoice".**`],
   ['the guess that is still a guess', `A ${f.percent.glossary} percent guess is a better guess and still a guess`],
   ['the two questions that read paid as a status', `read "paid order" as \`status = 'paid'\` on **Q21** and **Q26**`],
+  ['the clock, how many queries read it', `## ${f.clock.runs} of these queries read the clock`],
+  ['the clock, which questions', `on ${list(f.clock.questions)}`],
+  ['the clock, how many are right because of December', `**${f.clock.right} of those ${f.clock.runs} runs are graded right because the run happened in December**, on ${list(f.clock.rightOn)}`],
   ['the trials and the shop', `${f.questions} questions, **${f.trials}** sampled trials each at temperature **${f.temperature}** plus one greedy trial, over one synthetic shop of **${f.shop[0]}** customers, **${f.shop[1]}** orders, **${f.shop[2]}** invoices and **${f.shop[3]}** refunds`],
 ]
 
@@ -120,6 +129,12 @@ const PRODUCED = new Set<string>(
     ...(['schema', 'glossary', 'ontology'] as const).flatMap((c) => [f[c].runs, f[c].correct, f[c].errors, f[c].majority, f[c].greedy, f.percent[c]]),
     ...Object.values(f.tests).flatMap((t) => [t.onlyA, t.onlyB, t.p]),
     f.textsDisagree.length,
+    /* The clock: how many queries read it and how many of those are right. */
+    f.clock.runs,
+    f.clock.right,
+    /* The year the README names to show the pin matters, which is the year
+       after the recording. Derived, so it follows the recording date. */
+    Number(f.recorded.slice(0, 4)) + 1,
     f.definitionsLost.glossary.length,
     f.definitionsLost.ontology.length,
     ...f.shop,

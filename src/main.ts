@@ -103,6 +103,23 @@ const SMALLEST = (() => {
   }
 })()
 
+/**
+ * The queries that read the clock, and the ones among them graded right.
+ *
+ * Computed here the way tools/figures.ts computes it. The README claimed this
+ * page named them when it named none of them, which the audit caught.
+ */
+const CLOCK = (() => {
+  const reads = data.runs.filter((r) => /'now'/i.test(r.sql ?? ''))
+  const right = reads.filter((r) => r.correct)
+  return {
+    runs: reads.length,
+    right: right.length,
+    questions: [...new Set(reads.map((r) => r.question))].sort(),
+    rightOn: [...new Set(right.map((r) => r.question))].sort(),
+  }
+})()
+
 /** Questions where a right verdict comes from a query that asks the wrong thing. */
 const RIGHT_WRONG = ['Q19', 'Q16']
 
@@ -228,7 +245,8 @@ const drawLimits = (): void => {
       `${data.questions.length} questions written by the same hand as both texts and as the gold answers. A large difference shows; a small one does not.`,
       'In all three conditions the model wrote the SQL. These texts changed what it knew, not who computed the figure, so none of this is evidence that a business figure has stopped being a guess.',
       'There is no measure layer in this repository yet. The part of this project where the model picks a defined measure and code assembles the query has no recorded run, so nothing here is a measurement of it.',
-      'A verdict here is the value this database gives, not a query that asks the right question. On Q19 a query that counts from the start of this month is graded right for a question about last month, and on Q16 one that counts invoices is graded right for a question about customers, because on this shop the numbers coincide.',
+      'A verdict here is the value this database gives, not a query that asks the right question. On Q19 a query that counts from the start of this month is graded right for a question about last month, and on Q16 one that counts invoices is graded right for a question about customers, because on this shop the numbers coincide. How many runs are like that is not measured here.',
+      `${CLOCK.runs} of these queries read the clock, on ${CLOCK.questions.join(', ')}. ${CLOCK.right} of those runs are graded right because the run happened in December: a query asking for the last 30 days or for this month lands on the right rows in December 2026 and would not in February 2027. They are on ${CLOCK.rightOn.join(' and ')} and they are counted in the percentages above as the bench recorded them.`,
       `Definitions cost something too: ${data.questions.filter((q) => majority('schema', q.id) && !majority('glossary', q.id)).length} questions the schema alone got right were lost with the glossary, from longer queries that referenced an unjoined table, dropped the SELECT, or added a filter nobody asked for.`,
       'The ontology is Turtle read as text in a prompt. Nothing here reasons over it, validates against it, or serves it to anything, so this is not a measurement of what an ontology is for.',
       'A larger model may use an ontology\u2019s structure in ways a 4B model does not. That is the obvious next test and it is not this one.',

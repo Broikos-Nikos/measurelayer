@@ -21,7 +21,7 @@ import { serve } from './serve.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-/* Wide enough for the two columns side by side, which is what the picture is
+/* Wide enough for the three columns side by side, which is what the picture is
    of: at phone width they stack and the comparison is no longer a comparison
    in one frame. */
 const VIEWPORT = { width: 1280, height: 1000 }
@@ -39,7 +39,7 @@ try {
   if (!arms) throw new Error('#arms is not on the page, so there is nothing to take a picture of')
 
   /* The comparison itself rather than the whole page: the README says the
-     picture shows one request answered two ways, and a full page screenshot
+     picture shows one question answered three ways, and a full page screenshot
      would make that sentence a description of something else. */
   await arms.screenshot({ path: resolve(root, 'docs/measurelayer.png') })
 

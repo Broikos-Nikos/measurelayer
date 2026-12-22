@@ -100,14 +100,48 @@ try {
    * is read at 390 as well as at 1280.
    */
   const readColumns = async () =>
-    page.evaluate(() =>
-      [...document.querySelectorAll('#arms .arm')]
+    page.evaluate(() => {
+      /* Opacity multiplies down the tree, so a column faded to nothing by an
+         ancestor is invisible while its own style says 1. */
+      const effectiveOpacity = (node: Element): number => {
+        let value = 1
+        let at: Element | null = node
+        while (at) {
+          value *= Number(getComputedStyle(at).opacity || '1')
+          at = at.parentElement
+        }
+        return value
+      }
+      /* A thing a reader cannot see, however it was hidden. */
+      const unseen = (node: Element): boolean => {
+        const style = getComputedStyle(node)
+        const box = node.getBoundingClientRect()
+        return (
+          style.display === 'none' ||
+          style.visibility === 'hidden' ||
+          effectiveOpacity(node) < 0.05 ||
+          box.width < 1 ||
+          box.height < 1 ||
+          box.right < 0 ||
+          box.left > document.documentElement.scrollWidth
+        )
+      }
+      return [...document.querySelectorAll('#arms .arm')]
         .map((arm) => {
           const box = arm.getBoundingClientRect()
           const style = getComputedStyle(arm)
           return {
             name: arm.querySelector('.arm__name')?.textContent?.trim() ?? '',
             verdicts: [...arm.querySelectorAll('.verdict')].map((x) => x.textContent?.trim() ?? ''),
+            /* The evidence, not only the word. A page showing the glossary's
+               query in the schema column, or the gold answer under every wrong
+               verdict, passed every check until the audit read the cards. */
+            queries: [...arm.querySelectorAll('.sql')].map((x) => (x.textContent ?? '').replace(/\s+/g, ' ').trim()),
+            answers: [...arm.querySelectorAll('.answer')].map((x) => (x.textContent ?? '').trim()),
+            /* Every part of a card a reader reads, each checked for being
+               readable at all: a verdict set to visibility hidden still reads
+               back through textContent. */
+            unseenParts: ['.verdict', '.answer', '.sql'].flatMap((sel) => [...arm.querySelectorAll(sel)].filter(unseen).map(() => sel)),
             left: box.left,
             top: box.top,
             width: Math.round(box.width),
@@ -117,18 +151,29 @@ try {
                is the signal: scrollWidth past clientWidth means the reader is
                being shown part of a column. */
             clipped: arm.scrollWidth > arm.clientWidth + 1,
-            hidden: style.display === 'none' || style.visibility === 'hidden' || box.width < 1 || box.height < 1,
+            hidden: unseen(arm),
+            offscreen: box.right < 0 || box.left > document.documentElement.scrollWidth,
+            opacity: effectiveOpacity(arm),
           }
         })
         /* Reading order, which is top before left. At phone width the columns
            stack and share a left edge, so sorting by left alone kept document
            order and an `order` property applied only on phones was invisible. */
-        .sort((a, b) => (Math.abs(a.top - b.top) > 4 ? a.top - b.top : a.left - b.left)),
-    )
+        .sort((a, b) => (Math.abs(a.top - b.top) > 4 ? a.top - b.top : a.left - b.left))
+    })
 
   const NAMES: Record<string, string> = { schema: 'the schema alone', glossary: 'the markdown glossary', ontology: 'the ontology' }
 
-  for (const width of [1400, 390]) {
+/** The answer as src/main.ts renders it, so the two can be compared. */
+const answerText = (r: { error: string | null; rows: unknown[][] | null }): string => {
+  if (r.error) return `SQL error: ${r.error}`
+  if (!r.rows || r.rows.length === 0) return 'no rows'
+  if (r.rows.length === 1 && r.rows[0].length === 1) return String(r.rows[0][0])
+  if (r.rows[0].length === 1) return r.rows.map((x) => String(x[0])).join(', ')
+  return r.rows.map((x) => x.join(' | ')).join('; ')
+}
+
+  for (const width of [1400, 768, 390]) {
     await page.setViewportSize({ width, height: 1200 })
     await page.waitForTimeout(150)
     const columns = await readColumns()
@@ -148,6 +193,15 @@ try {
     }
 
     /* And of a real width, which is the other way to hide one. */
+    const faded = columns.filter((c) => c.opacity < 0.05 || c.offscreen)
+    if (faded.length > 0) {
+      fail(
+        `at ${width}, ${faded.length} of the ${columns.length} columns is faded out or off the page`,
+        faded.map((c) => `${JSON.stringify(c.name)} opacity ${c.opacity.toFixed(2)}${c.offscreen ? ', outside the page' : ''}`).join('; '),
+      )
+      continue
+    }
+
     const widest = Math.max(...columns.map((c) => c.width))
     const narrow = columns.filter((c) => c.width * 2 < widest || c.clipped)
     if (narrow.length > 0) {
@@ -177,6 +231,33 @@ try {
         fail(
           `at ${width} the ${condition} column does not show its recorded verdicts for ${opensOn}`,
           `page:     ${column.verdicts.join(', ') || 'nothing'}\n      recorded: ${want.join(', ')}`,
+        )
+        continue
+      }
+
+      /* The evidence under each verdict. */
+      const wantQueries = recorded.map((r) => r.sql.replace(/\s+/g, ' ').trim())
+      if (column.queries.join(' || ') !== wantQueries.join(' || ')) {
+        const at = column.queries.findIndex((q, j) => q !== wantQueries[j])
+        fail(
+          `at ${width} the ${condition} column shows a query that run did not write`,
+          `page:     ${(column.queries[at] ?? 'nothing').slice(0, 150)}\n      recorded: ${(wantQueries[at] ?? 'nothing').slice(0, 150)}`,
+        )
+      }
+
+      const wantAnswers = recorded.map((r) => answerText(r))
+      if (column.answers.join(' || ') !== wantAnswers.join(' || ')) {
+        const at = column.answers.findIndex((a, j) => a !== wantAnswers[j])
+        fail(
+          `at ${width} the ${condition} column shows an answer that run did not return`,
+          `page:     ${(column.answers[at] ?? 'nothing').slice(0, 120)}\n      recorded: ${(wantAnswers[at] ?? 'nothing').slice(0, 120)}`,
+        )
+      }
+
+      if (column.unseenParts.length > 0) {
+        fail(
+          `at ${width}, ${column.unseenParts.length} part${column.unseenParts.length === 1 ? '' : 's'} of the ${condition} column cannot be seen`,
+          [...new Set(column.unseenParts)].join(', ') + '. A verdict hidden with visibility still reads back through textContent.',
         )
       }
     }
