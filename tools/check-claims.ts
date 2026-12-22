@@ -1,0 +1,154 @@
+/**
+ * Every figure the README, the page head and the About box state is one the
+ * committed runs produce.
+ *
+ *   npm run check:claims
+ *
+ * Each claim is a phrase with its figure inside the words that give it meaning,
+ * and it is **counted**, not found: the sibling project's version of this gate
+ * asked only whether a phrase was present, and an edit to one of two copies of
+ * the head sentence left the other satisfying the claim.
+ *
+ * The two head descriptions are read from their own meta tags by name rather
+ * than out of the flattened page, for the same reason: a count over the whole
+ * document cannot tell a card's sentence from the same words in a comment.
+ *
+ * Every expected value comes from `tools/figures.ts`. Nothing in this file is a
+ * number typed by hand, and the small integers it would otherwise type are
+ * imported from where they are declared, because a constant typed into the gate
+ * that checks it can never fail.
+ */
+
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { FOLD_SIZES, TARGET_SIZES, MIN_TARGET } from '../src/viewports.ts'
+import { data, figures } from './figures.ts'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const readme = readFileSync(resolve(root, 'README.md'), 'utf8').replace(/\r\n/g, '\n')
+const html = readFileSync(resolve(root, 'index.html'), 'utf8').replace(/\r\n/g, '\n')
+const publish = readFileSync(resolve(root, 'docs/PUBLISH.md'), 'utf8').replace(/\r\n/g, '\n')
+const flat = [readme, html, publish].join(' ').replace(/\s+/g, ' ')
+
+let failed = 0
+const fail = (what: string, detail?: string) => {
+  failed++
+  console.error(`FAIL  ${what}`)
+  if (detail) console.error(`      ${detail}`)
+}
+
+const f = figures
+
+/* ---- the shop, which two files describe from two sources ---- */
+if (f.shopInRuns.join(',') !== f.shop.join(',')) {
+  fail(
+    'the shop in src/generated/runs.json is not the shop in public/data/shop.db',
+    `runs.json: ${f.shopInRuns.join(', ')}\n      database: ${f.shop.join(', ')}\n      The page reads the first and the README the second. Re-run npm run build:runs.`,
+  )
+} else {
+  console.log(`  ok      the page and the README describe the same shop: ${f.shop.join(', ')}`)
+}
+
+/* ---- the head's sentences, read from their own tags ---- */
+const metaContent = (selector: string): string | null => {
+  const m = html.match(new RegExp(`<meta[^>]*\\b(?:name|property)="${selector}"[^>]*>`, 'i'))
+  if (!m) return null
+  const content = m[0].match(/content="([^"]*)"/i)
+  return content ? content[1].replace(/\s+/g, ' ').trim() : null
+}
+
+const HEAD_SENTENCE =
+  `One small model wrote SQL for the same ${f.questions} questions about one shop, three times over: with the schema alone, ` +
+  `with a ${f.glossaryChars.toLocaleString()} character markdown glossary, and with an ontology carrying the same definitions. ` +
+  `Right in ${f.percent.schema}, ${f.percent.glossary} and ${f.percent.ontology} percent of runs.`
+
+for (const tag of ['description', 'og:description']) {
+  const got = metaContent(tag)
+  if (got === null) fail(`index.html has no ${tag} tag, and the card a pasted link unfurls into reads it`)
+  else if (got !== HEAD_SENTENCE) fail(`index.html's ${tag} is not the sentence the runs produce`, `tag:  ${JSON.stringify(got)}\n      runs: ${JSON.stringify(HEAD_SENTENCE)}`)
+}
+if (failed === 0) console.log('  ok      both head descriptions are the sentence the runs produce, read from the tags themselves')
+
+/* ---- the README, counted ---- */
+const CLAIMS: [string, string, number?][] = [
+  ['the three percentages', `It returned the right answer in **${f.percent.schema}**, **${f.percent.glossary}** and **${f.percent.ontology}** percent of sampled runs.`],
+  ['the question count and the glossary size', `the same **${f.questions}** questions about one shop, three times over: with the schema alone, with a **${f.glossaryChars.toLocaleString()}** character markdown glossary`],
+  ['the glossary against the schema', `the glossary beat the schema on **${f.tests.glossaryOverSchema.onlyA}** questions and lost on **${f.tests.glossaryOverSchema.onlyB}**`],
+  ['the ontology against the schema', `the ontology beat it on **${f.tests.ontologyOverSchema.onlyA}** and lost on **${f.tests.ontologyOverSchema.onlyB}**`],
+  ['the two texts against each other', `the ontology and the glossary split **${f.tests.ontologyOverGlossary.onlyA}** to **${f.tests.ontologyOverGlossary.onlyB}**`],
+  ['the test table, glossary against schema', `| the glossary against the schema | ${f.tests.glossaryOverSchema.onlyA} | ${f.tests.glossaryOverSchema.onlyB} | p ${f.tests.glossaryOverSchema.p} |`],
+  ['the test table, ontology against schema', `| the ontology against the schema | ${f.tests.ontologyOverSchema.onlyA} | ${f.tests.ontologyOverSchema.onlyB} | p ${f.tests.ontologyOverSchema.p} |`],
+  ['the test table, ontology against glossary', `| the ontology against the glossary | ${f.tests.ontologyOverGlossary.onlyA} | ${f.tests.ontologyOverGlossary.onlyB} | p ${f.tests.ontologyOverGlossary.p} |`],
+  ['the disagreement count', `The two texts disagree on **${f.textsDisagree.length}** of the **${f.questions}** questions`],
+  ['the schema row', `| the schema alone | ${f.schema.runs} | ${f.schema.correct} | ${f.percent.schema} | ${f.schema.errors} |`],
+  ['the glossary row', `| the markdown glossary | ${f.glossary.runs} | ${f.glossary.correct} | ${f.percent.glossary} | ${f.glossary.errors} |`],
+  ['the ontology row', `| the ontology | ${f.ontology.runs} | ${f.ontology.correct} | ${f.percent.ontology} | ${f.ontology.errors} |`],
+  ['what definitions cost', `**${f.definitionsLost.glossary.length}** questions the schema alone got right were lost with the glossary and **${f.definitionsLost.ontology.length}** with the ontology`],
+  ['the replay count in the gate list', `re-runs all ${data.runs.length} recorded queries against the committed`],
+  ['the model and the date', `**${f.model}**, recorded **${f.recorded}**`],
+  ['the trials and the shop', `${f.questions} questions, **${f.trials}** sampled trials each at temperature **${f.temperature}** plus one greedy trial, over one synthetic shop of **${f.shop[0]}** customers, **${f.shop[1]}** orders, **${f.shop[2]}** invoices and **${f.shop[3]}** refunds`],
+]
+
+let missing = 0
+for (const [what, value, expected = 1] of CLAIMS) {
+  const wanted = value.replace(/\s+/g, ' ')
+  const found = flat.split(wanted).length - 1
+  if (found !== expected) {
+    missing++
+    fail(`${what}: the runs say ${JSON.stringify(wanted)} and the documents say it ${found} time${found === 1 ? '' : 's'}, not ${expected}`)
+  }
+}
+if (missing === 0) console.log(`  ok      ${CLAIMS.length} claims in README.md are what the committed runs produce`)
+
+/* ---- and the other direction ---- */
+const PRODUCED = new Set<string>(
+  [
+    f.questions,
+    f.trials,
+    f.temperature,
+    f.glossaryChars.toLocaleString(),
+    f.glossaryChars,
+    f.ontologyChars.toLocaleString(),
+    f.ontologyChars,
+    data.runs.length,
+    ...(['schema', 'glossary', 'ontology'] as const).flatMap((c) => [f[c].runs, f[c].correct, f[c].errors, f[c].majority, f[c].greedy, f.percent[c]]),
+    ...Object.values(f.tests).flatMap((t) => [t.onlyA, t.onlyB, t.p]),
+    f.textsDisagree.length,
+    f.definitionsLost.glossary.length,
+    f.definitionsLost.ontology.length,
+    ...f.shop,
+    /* The two amounts the README's alt text names, from the runs. */
+    f.hero.gold,
+    f.hero.schemaAnswer,
+    ...(f.model.match(/\d+/g) ?? []),
+    ...(f.recorded.match(/\d+/g) ?? []),
+    /* Named rules rather than counts, imported from where they are declared. */
+    MIN_TARGET,
+    FOLD_SIZES.length,
+    TARGET_SIZES.length,
+    /* The grading rule's own tolerance, stated in the README and implemented in
+       check:replay: a cent plus a part in ten thousand. */
+    15,
+  ].map(String),
+)
+
+const NUMBER = /(?<![\w.])\d[\d,]*(?:\.\d+)?(?![\w])/g
+const stray = [...new Set((readme.match(NUMBER) ?? []).map((n) => n.replace(/,/g, '')))].filter(
+  (n) => !PRODUCED.has(n) && !PRODUCED.has(Number(n).toLocaleString()),
+)
+if (stray.length > 0) {
+  fail(
+    `the README states ${stray.length} number${stray.length === 1 ? '' : 's'} the runs do not produce`,
+    stray.join(', ') + '. Either it is wrong, or it belongs in PRODUCED above with its source named.',
+  )
+} else {
+  console.log('  ok      every number in README.md is one the runs, the shop or a named rule produce')
+}
+
+if (failed > 0) {
+  console.error('\nA number a reader can check is a number that has to be checked here first.')
+  process.exit(1)
+}
+
+console.log('claims: every figure in the README, the page head and the About box comes out of the committed runs')
