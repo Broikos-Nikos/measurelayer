@@ -21,6 +21,23 @@
  * cannot drift, and it reads both texts off the page: the whole claim is that
  * they are indistinguishable, and a page that shows only one of them is making
  * that claim without showing its evidence.
+ *
+ * ## What this gate can and cannot see, stated rather than implied
+ *
+ * Eleven ways past earlier versions of this check were found by audit, and each
+ * one is covered: reordering by markup or by `order`, at any of three widths;
+ * `display: none`; `visibility: hidden`, including on a verdict word alone;
+ * zero width, with clipped content; `opacity: 0` anywhere up the tree; a box
+ * moved outside the page; transparent text; `clip-path`; and an `::after`
+ * overlay. The last three are caught by a hit test at the centre of each piece
+ * of text, which asks whether that element is the topmost thing there.
+ *
+ * CSS has more ways to hide a box than a gate is worth chasing, and this is
+ * where the chasing stops. A reader of this file should know the remaining
+ * shape of the gap: anything that leaves the element topmost at its centre and
+ * its text coloured, while making it unreadable some other way, is not caught
+ * here. A screenshot comparison would be the next step, and it costs more than
+ * it is worth for a page whose figures are held by four other gates.
  */
 
 import { readFileSync } from 'node:fs'
@@ -112,6 +129,49 @@ try {
         }
         return value
       }
+      /** The alpha of a computed colour, 1 when it has none. */
+      const alphaOf = (colour: string): number => {
+        const parts = colour.match(/[\d.]+/g)
+        return parts && parts.length > 3 ? Number(parts[3]) : 1
+      }
+
+      /**
+       * Is this element's own text the topmost thing at its centre?
+       *
+       * The audit covered a column with an ::after overlay and clipped another
+       * with clip-path, and both passed every geometric check: the box is where
+       * it should be, the right size, opaque, and the reader sees a black
+       * rectangle. A hit test is the only cheap answer to "is this on top".
+       */
+       const onTop = (node: Element): boolean => {
+        let box = node.getBoundingClientRect()
+        if (box.width < 1 || box.height < 1) return false
+        /*
+         * elementFromPoint only answers inside the viewport, and at phone width
+         * the columns stack so the second and third sit below it. The first
+         * version of this check reported both as hidden on a correct page,
+         * which is a gate inventing a finding: scroll the element into view,
+         * test, and put the scroll back.
+         */
+        const was = window.scrollY
+        if (box.top < 0 || box.bottom > window.innerHeight) {
+          window.scrollTo({ top: Math.max(0, was + box.top - window.innerHeight / 2 + box.height / 2), behavior: 'instant' as ScrollBehavior })
+          box = node.getBoundingClientRect()
+        }
+        const y = Math.min(Math.max(box.top + box.height / 2, 1), window.innerHeight - 1)
+        const hit = document.elementFromPoint(box.left + box.width / 2, y)
+        window.scrollTo({ top: was, behavior: 'instant' as ScrollBehavior })
+        /*
+         * The element itself or something inside it, never an ancestor. The
+         * first version allowed `hit.contains(node)`, which made any ancestor
+         * count as on top: an ::after overlay on the column belongs to the
+         * column, elementFromPoint returns the column rather than the
+         * pseudo-element, and every piece of text inside it passed while a
+         * reader saw a black rectangle.
+         */
+        return !!hit && node.contains(hit)
+      }
+
       /* A thing a reader cannot see, however it was hidden. */
       const unseen = (node: Element): boolean => {
         const style = getComputedStyle(node)
@@ -120,10 +180,12 @@ try {
           style.display === 'none' ||
           style.visibility === 'hidden' ||
           effectiveOpacity(node) < 0.05 ||
+          alphaOf(style.color) < 0.05 ||
           box.width < 1 ||
           box.height < 1 ||
           box.right < 0 ||
-          box.left > document.documentElement.scrollWidth
+          box.left > document.documentElement.scrollWidth ||
+          !onTop(node)
         )
       }
       return [...document.querySelectorAll('#arms .arm')]
@@ -141,7 +203,7 @@ try {
             /* Every part of a card a reader reads, each checked for being
                readable at all: a verdict set to visibility hidden still reads
                back through textContent. */
-            unseenParts: ['.verdict', '.answer', '.sql'].flatMap((sel) => [...arm.querySelectorAll(sel)].filter(unseen).map(() => sel)),
+            unseenParts: ['.arm__name', '.verdict', '.answer', '.sql'].flatMap((sel) => [...arm.querySelectorAll(sel)].filter(unseen).map(() => sel)),
             left: box.left,
             top: box.top,
             width: Math.round(box.width),

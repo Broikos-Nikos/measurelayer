@@ -22,7 +22,7 @@ import { FOLD_SIZES as SIZES, MIN_VISIBLE as WANT_VISIBLE } from '../src/viewpor
 import { serve, useShared } from './serve.ts'
 
 /*
- * The two columns themselves, not the section that contains them. The section
+ * The three columns themselves, not the section that contains them. The section
  * is a heading, a request picker and the request before the columns start.
  * promptcost's first version of this gate measured the section and passed while
  * its picture was 86 pixels below the fold.

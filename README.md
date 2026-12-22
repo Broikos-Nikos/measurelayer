@@ -54,7 +54,7 @@ Both of those are in the schema-alone column. How many such runs there are in ea
 
 The gate replays them against a fixed instant on the day they were recorded, because replaying against the live clock answers differently every day: pinned, all 13 reproduce, and under a 2027 clock only 4 of 13 do.
 
-**4 of those 13 runs are graded right because the run happened in December**, on **Q19** and **Q35**. A query asking for the last 30 days, or for this month, lands on the right rows in December 2026 and would not in February 2027. They are counted in the percentages above exactly as the bench recorded them, and they are named here so that a reader can discount them.
+**4 of those 13 runs are graded right because the run happened in December**, on **Q19** and **Q35**. All four ask for this month: a query counting from the start of the current month lands on the right rows in December 2026 and would not in February 2027. The one query here that asks for the last 30 days is wrong in every condition. They are counted in the percentages above exactly as the bench recorded them, and they are named here so that a reader can discount them.
 
 ## What this is not evidence for
 

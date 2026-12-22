@@ -85,3 +85,20 @@ The auditor also corrected one of its own round-one findings: its `T0` break was
 
 The strict regrade against perturbed shops is not in this repository. The auditor's method is reproducible and it sent it, and the honest options were to run it or to stop claiming anything that rests on it. The README now rests on nothing that rests on it, and the regrade belongs in part two, where code computes the figures and a measure that survives a perturbed shop is the point rather than an aside.
 
+## The re-check of `e9ce6fa`
+
+It passed. Four lows were open and all four are closed here.
+
+| id | severity | status | what |
+|---|---|---|---|
+| `ML29` | low | fixed | `strftime('%Y-%m')` with a format and no time value reads the clock, and `node:sqlite` answers it with the current month, so the gate would have gone red in January. It is in the residual clock pattern now. This mattered for part two rather than for these runs, because a model writes whichever spelling it likes. |
+| `ML30` | low | fixed | Three more ways to hide a column, each confirmed with a screenshot by the auditor: transparent text, `clip-path: inset(50%)`, and an `::after` overlay painting the column black while every geometric check passed. The gate checks the alpha of computed text colour and hit tests the centre of each name, query, answer and verdict. Two of my own mistakes on the way: the hit test first reported stacked columns as hidden because `elementFromPoint` only answers inside the viewport, and it allowed an ancestor to count as "on top", which is exactly what an overlay on the column is. |
+| `ML31` | nit | fixed | The README and the page said a query "asking for the last 30 days, or for this month" lands on the right rows in December. All four right runs ask for this month; the single last-30-days query is wrong in every condition. |
+| `ML32` | nit | fixed | `check-fold.ts` still described "the two columns themselves". |
+
+### Where the chasing stops
+
+Eleven ways past `check:page` have now been found and closed, and the gate's header states the remaining shape of the gap rather than implying there is none: anything that leaves an element topmost at its centre with its text coloured, while making it unreadable some other way, is not caught. A screenshot comparison would be the next step and it costs more than it is worth for a page whose figures are held by four other gates.
+
+The residual clock rule reads the query as text, so a clock assembled at run time, `'no' || 'w'`, defeats it. The auditor raised it and called it contrived, which it is, and it is in the gate's header because a known gap belongs where the next reader will look.
+

@@ -89,7 +89,19 @@ const pinClock = (sql: string): string => sql.replace(/'now'/gi, `'${PINNED_NOW}
  * likes. Respelling one query with `CURRENT_TIMESTAMP` passed this gate today
  * and would have failed it from the 25th.
  */
-const RESIDUAL_CLOCK = /\bCURRENT_(?:DATE|TIME|TIMESTAMP)\b|"now"|\b(?:date|datetime|time|julianday|unixepoch)\s*\(\s*\)/i
+const RESIDUAL_CLOCK =
+  /\bCURRENT_(?:DATE|TIME|TIMESTAMP)\b|"now"|\b(?:date|datetime|time|julianday|unixepoch)\s*\(\s*\)|\bstrftime\s*\(\s*'[^']*'\s*\)/i
+
+/*
+ * The limit of the rule above, stated rather than left for the next reader.
+ *
+ * It reads the query as text, so a clock assembled at run time defeats it:
+ * `'no' || 'w'` concatenates to `now` and nothing here can see that. The audit
+ * raised it and called it contrived, and it is, but a gate's header is where a
+ * known gap belongs. Every spelling a model has actually written is covered,
+ * and `strftime('%Y-%m')` with no time value was added after the audit found
+ * node:sqlite answering it with the current month.
+ */
 
 let failed = 0
 const fail = (what: string, detail?: string) => {
