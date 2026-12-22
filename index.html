@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="One small model wrote SQL for the same 40 questions about one shop, three times over: with the schema alone, with a 2,443 character markdown glossary, and with an ontology carrying the same definitions. Right in 26, 71 and 76 percent of runs."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23080604'/%3E%3Crect x='2' y='11' width='3' height='3' fill='%239a8f88'/%3E%3Crect x='6' y='6' width='3' height='8' fill='%23ff6a00'/%3E%3Crect x='10' y='5' width='3' height='9' fill='%23ff6a00'/%3E%3C/svg%3E"
+    />
+    <title>measurelayer: the definitions did the work, not the format</title>
+    <!--
+      The card a pasted link unfurls into. card.png is in public/ because that
+      is what ships: docs/ is in the repository and not on the site, so an
+      og:image pointing there unfurls into a 404. The URL is absolute because a
+      relative one resolves against the service's own domain.
+    -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://broikos-nikos.github.io/measurelayer/" />
+    <meta property="og:title" content="The definitions did the work, not the format they were written in" />
+    <meta
+      property="og:description"
+      content="One small model wrote SQL for the same 40 questions about one shop, three times over: with the schema alone, with a 2,443 character markdown glossary, and with an ontology carrying the same definitions. Right in 26, 71 and 76 percent of runs."
+    />
+    <meta property="og:image" content="https://broikos-nikos.github.io/measurelayer/card.png" />
+    <meta
+      property="og:image:alt"
+      content="The first screen of the measurelayer page: one question about gross sales answered three ways, wrong with the schema alone and right with both the glossary and the ontology"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://broikos-nikos.github.io/measurelayer/card.png" />
+    <meta name="theme-color" content="#080604" />
+  </head>
+  <body>
+    <header class="masthead">
+      <p class="eyebrow">measurelayer</p>
+      <!-- The headline ships in the markup, so a reader with no javascript or a
+           blocked bundle gets the sentence. check:page holds this copy against
+           the README's own headline. -->
+      <h1 data-headline>The definitions did the work. The format they were written in did not.</h1>
+    </header>
+
+    <main>
+      <!--
+        The picture: one question, three conditions, from the recorded runs. It
+        is the first thing on the screen because the argument is the difference
+        between three columns, and a reader who has not seen it has been handed
+        a percentage instead.
+      -->
+      <section class="lab" aria-labelledby="lab-h">
+        <div class="lab-head">
+          <h2 id="lab-h">One question, three conditions</h2>
+          <div class="controls">
+            <label class="pick">
+              <span>Question</span>
+              <select id="question" aria-label="Which question to replay"></select>
+            </label>
+          </div>
+        </div>
+
+        <p class="ask" id="ask" data-ask></p>
+
+        <div class="arms" id="arms" data-arms></div>
+
+        <p class="caption" data-caption></p>
+      </section>
+
+      <section class="counts" aria-labelledby="counts-h">
+        <h2 id="counts-h">Every sampled run</h2>
+        <div id="totals" data-totals></div>
+        <p class="caption" data-totals-caption></p>
+      </section>
+
+      <section class="texts" aria-labelledby="texts-h">
+        <h2 id="texts-h">Both texts, whole</h2>
+        <p class="caption" data-texts-caption></p>
+        <div id="texts" data-texts></div>
+      </section>
+
+      <section class="limits" aria-labelledby="limits-h">
+        <h2 id="limits-h">What this does not show</h2>
+        <ul data-limits></ul>
+        <p class="repo">
+          <a href="https://github.com/Broikos-Nikos/measurelayer">Source, both texts, the gates and every recorded run on GitHub</a>
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <p data-footer></p>
+    </footer>
+
+    <noscript>
+      <style>
+        .arms, .controls, #totals, #texts { display: none }
+      </style>
+      <p class="status">
+        This page replays recorded runs, so it needs javascript. Every figure it
+        shows is in the README, which needs none.
+      </p>
+    </noscript>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
