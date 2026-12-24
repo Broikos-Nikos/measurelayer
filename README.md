@@ -83,3 +83,10 @@ npm run check:targets     every control at least 24 by 24 at three widths
 One model, **Qwen3-4B-Instruct-2507 Q4_K_M**, recorded **2026-12-21**: 40 questions, **3** sampled trials each at temperature **0.7** plus one greedy trial, over one synthetic shop of **40** customers, **200** orders, **150** invoices and **10** refunds. The questions, both texts and the gold answers were written by the same hand.
 
 Licensed MIT.
+
+**`M25B_BENCH`** is the one environment variable this repository reads. Set it to
+the bench directory that recorded these runs and `npm run build:runs` rebuilds
+`src/generated/runs.json` from it, together with the sha256 of every source file
+it read. The bench is not committed, so the committed slice is what the page and
+every gate read.
+
