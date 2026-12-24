@@ -84,9 +84,15 @@ One model, **Qwen3-4B-Instruct-2507 Q4_K_M**, recorded **2026-12-21**: 40 questi
 
 Licensed MIT.
 
-**`M25B_BENCH`** is the one environment variable this repository reads. Set it to
+**`M25B_BENCH`** is the one environment variable a reader ever sets. Set it to
 the bench directory that recorded these runs and `npm run build:runs` rebuilds
 `src/generated/runs.json` from it, together with the sha256 of every source file
 it read. The bench is not committed, so the committed slice is what the page and
 every gate read.
+
+`MEASURELAYER_URL` is read as well, by the browser gates, and `npm run verify` sets it
+itself so that one preview server answers all of them. Nobody sets it by hand,
+which is why the workspace gate that holds switches to being named leaves it
+out, and why the sentence above used to say this repository reads one variable
+and was wrong.
 
