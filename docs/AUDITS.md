@@ -19,6 +19,8 @@ The sibling project `actionlayer` took five audit rounds, and the finding that m
 | `check:fold` | the masthead padded by 700 pixels | the comparison starts at 1031 against a fold of 800 |
 | `check:targets` | the question picker shrunk | 1 of 2 controls are under 24 by 24 |
 
+6 findings, 6 closed.
+
 | id | severity | status | what |
 |---|---|---|---|
 | `ML1` | medium | fixed, before the first commit | `check:replay`'s first version compared 32 rows from the database with a recording of 20 and reported eight failures against data that was correct. The bench stores `rows[:20]`, so the comparison is capped the same way, and the reason is in the gate's header. |
@@ -45,6 +47,8 @@ The sibling project `actionlayer` took five audit rounds, and the finding that m
 
 Every figure reproduced. What did not hold was the gates: one blocker, three gate holes, two wording findings and a deeper one about what a verdict means.
 
+13 findings, 13 closed.
+
 | id | severity | status | what |
 |---|---|---|---|
 | `ML7` | high | fixed | 13 of the 480 recorded queries read the clock. Replayed against the live clock this gate answers differently every day: the audit simulated forward and found the first divergence on 2026-12-25 and nine runs differing from 2027-01-01. Because `npm run build` runs `npm run check`, that is every deploy from the 25th failing, part two's pushes included. The clock is pinned to an instant on 2026-12-21, which reproduces all 13; under a 2027 clock only 4 of 13 still match. Four of those runs were graded right only because the run happened in December, and the page and the README now say so. |
@@ -67,6 +71,8 @@ Two of the auditor's answers to my own questions are worth keeping here. The set
 
 Every break from the first round failed as it should. The re-check then found one false sentence of mine and eight more ways past the gates, three of them medium.
 
+9 findings, 9 closed.
+
 | id | severity | status | what |
 |---|---|---|---|
 | `ML20` | medium | fixed | `ML7` above said "the page and the README now say so" about the four runs that are right only because of December. Neither said anything: those runs were named in a gate's header and nowhere a reader looks. The README has a section on it now and the page a line, both with computed figures, and `check:claims` holds all three. A finding's own row claiming a fix that was not made is worse than the finding. |
@@ -88,6 +94,8 @@ The strict regrade against perturbed shops is not in this repository. The audito
 ## The re-check of `e9ce6fa`
 
 It passed. Four lows were open and all four are closed here.
+
+4 findings, 4 closed.
 
 | id | severity | status | what |
 |---|---|---|---|
