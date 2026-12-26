@@ -53,6 +53,12 @@
  *   - whether a refund exceeds its order: it may on copy 5;
  *   - whether a pending order has an unpaid invoice or none at all.
  *
+ * **Held although nothing states it, and said so rather than left to be found:**
+ * no copy gives a pending order a paid invoice. The glossary names paid,
+ * shipped and delivered as the paid orders and says nothing about pending, so a
+ * query that assumes pending means unpaid survives every copy here. Adding a
+ * sixth copy that breaks it is the obvious next perturbation.
+ *
  * ## Determinism
  *
  * One seed per copy, a mulberry32 generator written here rather than taken from

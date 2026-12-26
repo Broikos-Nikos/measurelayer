@@ -66,7 +66,7 @@ page says right.
 So `npm run check:strict` regrades every right run on **five perturbed copies**
 of the shop. The copies rescale the amounts, move the refunds to other orders
 and add 25 orders, and each one still obeys every rule the glossary and the
-schema state: one invoice per order at most, paid, shipped and delivered orders
+schema state or imply: one invoice per order at most, paid, shipped and delivered orders
 have a paid invoice, cancelled orders have none, nothing is dated after
 2026-12-16. What the glossary does **not** state is left free, deliberately: an
 invoice's amount may differ from its order's, refunds may sit on paid and
@@ -75,6 +75,12 @@ exceed its order. Holding those steady would hide exactly the queries this is
 looking for, because `SUM(invoices.amount_eur)` is right on every copy where
 the amounts always match. Each question's gold is recomputed by running its own
 gold query on each copy.
+
+One regularity is held that nothing states, and it is named here rather than
+left to be found: no copy gives a pending order a paid invoice. The glossary
+names paid, shipped and delivered as the paid orders and says nothing about
+pending, so a query that assumes pending means unpaid is not caught by this
+gate.
 
 A run is **strictly right** when it is right here and on all five copies.
 

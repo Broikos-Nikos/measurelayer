@@ -252,19 +252,74 @@ if (process.argv.includes('--write')) {
   fail('src/generated/strict.json is not what this gate computes', 'Run npm run strict:write and read the diff before committing it.')
 }
 
-/* ---- and the README has to carry the same numbers ---- */
+/*
+ * ---- and the README has to carry the same numbers, cell by cell ----
+ *
+ * The first version of this check read one sentence, "strictly right: schema
+ * 21, glossary 72, ontology 81", and nothing else. The table above that
+ * sentence has three rows and the other two were guarded by nothing: the
+ * auditor changed "right here, wrong on a copy" from 13 to 12 and from 10 to
+ * 11, and `check:strict`, `check:claims` and `npm run check` all exited 0,
+ * because this gate compared only the strict row and the claims gate asks
+ * whether a number appears somewhere among the figures rather than whether it
+ * is in the right place. That is the set rather than position class the audit
+ * of 22 December raised as M5, and it is the second time it has turned up.
+ *
+ * So the whole table is read by position: every row, every column, every cell,
+ * both counts and both percentages.
+ */
+/** Right runs that no longer count, which is the number a reader remembers. */
+const computedLost = () => sampled.filter((r) => r.correct).length - [...strict].filter(([k, kept]) => kept && rightKeys.has(k)).length
+
 const readme = resolve(root, 'README.md')
 const text = readFileSync(readme, 'utf8')
-const claimed = /strictly right[^.]*?schema (\d+), glossary (\d+), ontology (\d+)/i.exec(text)
-if (!claimed) {
-  console.log('  --      the README does not state the strict counts yet, so there is nothing to hold it to')
-} else {
-  const want = [table.schema.strict, table.glossary.strict, table.ontology.strict]
-  const got = [Number(claimed[1]), Number(claimed[2]), Number(claimed[3])]
-  if (want.join() !== got.join()) {
-    fail(`the README says strictly right schema ${got[0]}, glossary ${got[1]}, ontology ${got[2]} and this gate counts ${want.join(', ')}`)
-  } else console.log(`  ok      the README's strict counts are the ones this gate computes`)
+const SAMPLED_PER_CONDITION = sampled.filter((r) => r.condition === 'schema').length
+const pc = (n: number) => (Math.round((1000 * n) / SAMPLED_PER_CONDITION) / 10).toFixed(1)
+
+const row = (label: string): string[] | null => {
+  const line = text.split(/\r?\n/).find((l) => l.trimStart().startsWith(`| ${label} |`))
+  return line ? line.split('|').slice(2, 5).map((c) => c.trim()) : null
 }
+
+const wanted: Record<string, string[]> = {
+  'right on this shop': CONDITIONS.map((c) => `${table[c].right} of ${SAMPLED_PER_CONDITION}, ${pc(table[c].right)}%`),
+  'strictly right': CONDITIONS.map((c) => `${table[c].strict}, ${pc(table[c].strict)}%`),
+  'right here, wrong on a copy': CONDITIONS.map((c) => String(table[c].lost)),
+}
+
+let cells = 0
+for (const [label, want] of Object.entries(wanted)) {
+  const got = row(label)
+  if (!got) {
+    fail(`the README has no "${label}" row in the strict table`, 'Every row of that table is a claim, so every row is held here.')
+    continue
+  }
+  for (let i = 0; i < want.length; i++) {
+    cells++
+    if (got[i] !== want[i]) {
+      fail(`the README's "${label}" row says ${JSON.stringify(got[i])} for ${CONDITIONS[i]} and this gate computes ${JSON.stringify(want[i])}`)
+    }
+  }
+}
+const sentence = /strictly right[^.]*?schema (\d+), glossary (\d+), ontology (\d+)/i.exec(text)
+if (!sentence) {
+  fail('the README no longer states the strict counts in a sentence', 'The table is held above; the sentence under it is what a reader quotes.')
+} else {
+  cells += 3
+  const want = [table.schema.strict, table.glossary.strict, table.ontology.strict].join()
+  const got = [sentence[1], sentence[2], sentence[3]].map(Number).join()
+  if (want !== got) fail(`the README's sentence says strictly right ${got.split(',').join(', ')} and this gate counts ${want.split(',').join(', ')}`)
+}
+const lost = /(\d+) of the (\d+) right/i.exec(text)
+if (!lost) {
+  fail('the README no longer says how many right runs were lost', 'It is the number a reader remembers, so it is held too.')
+} else {
+  cells += 2
+  const wantLost = [computedLost(), sampled.filter((r) => r.correct).length].join()
+  const gotLost = [Number(lost[1]), Number(lost[2])].join()
+  if (wantLost !== gotLost) fail(`the README says ${lost[1]} of the ${lost[2]} right runs and this gate counts ${wantLost.split(',').join(' of ')}`)
+}
+if (failed === 0) console.log(`  ok      all ${cells} numbers in the README's strict table and the sentences under it are the ones this gate computes`)
 
 if (failed > 0) {
   console.error('\nA measure that only holds on the database it was graded against is a measure of that database.')
