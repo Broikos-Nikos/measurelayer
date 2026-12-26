@@ -1,0 +1,49 @@
+{
+  "copies": [
+    {
+      "n": 1,
+      "seed": 20261226,
+      "hash": "ecab69c51390"
+    },
+    {
+      "n": 2,
+      "seed": 20261227,
+      "hash": "0881064d9269"
+    },
+    {
+      "n": 3,
+      "seed": 20261228,
+      "hash": "b6f46fef1978"
+    },
+    {
+      "n": 4,
+      "seed": 20261229,
+      "hash": "016ec6a24efc"
+    },
+    {
+      "n": 5,
+      "seed": 20261230,
+      "hash": "f1a7d825b06f"
+    }
+  ],
+  "conditions": {
+    "schema": {
+      "right": 31,
+      "strict": 21,
+      "lost": 10
+    },
+    "glossary": {
+      "right": 85,
+      "strict": 72,
+      "lost": 13
+    },
+    "ontology": {
+      "right": 91,
+      "strict": 81,
+      "lost": 10
+    }
+  },
+  "rightRuns": 207,
+  "strictRuns": 174,
+  "untested": []
+}

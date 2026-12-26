@@ -3,3 +3,6 @@ dist
 .DS_Store
 *.local
 .capture
+
+# the five perturbed shops check:strict builds, rebuilt from shop.db every run
+.perturbed

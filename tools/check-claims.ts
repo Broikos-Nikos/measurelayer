@@ -23,7 +23,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FOLD_SIZES, TARGET_SIZES, MIN_TARGET } from '../src/viewports.ts'
-import { data, figures } from './figures.ts'
+import { data, figures, strict as st } from './figures.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const readme = readFileSync(resolve(root, 'README.md'), 'utf8').replace(/\r\n/g, '\n')
@@ -116,6 +116,13 @@ for (const [what, value, expected = 1] of CLAIMS) {
 if (missing === 0) console.log(`  ok      ${CLAIMS.length} claims in README.md are what the committed runs produce`)
 
 /* ---- and the other direction ---- */
+/** Each copy adds this many orders, which the README says and perturb.ts does. */
+const ORDERS_ADDED_PER_COPY = 25
+const LAST_DAY = '2026-12-16'
+/** A percentage of the sampled base, which is 120 runs a condition. */
+const SAMPLED_PER_CONDITION = 120
+const percentOf = (n: number) => Math.round((1000 * n) / SAMPLED_PER_CONDITION) / 10
+
 const PRODUCED = new Set<string>(
   [
     f.questions,
@@ -137,6 +144,22 @@ const PRODUCED = new Set<string>(
     Number(f.recorded.slice(0, 4)) + 1,
     f.definitionsLost.glossary.length,
     f.definitionsLost.ontology.length,
+    /*
+     * The strict regrade: every count and percentage in the table
+     * `check:strict` computes, plus the 25 orders each perturbed copy adds and
+     * the number of right runs that did not survive it.
+     */
+    SAMPLED_PER_CONDITION,
+    /* Both spellings, because 60 and 60.0 are the same percentage and a table
+       prints whichever keeps its column aligned. */
+    ...Object.values(st.conditions).flatMap((t) => [t.right, t.strict, t.lost, percentOf(t.right), percentOf(t.right).toFixed(1), percentOf(t.strict), percentOf(t.strict).toFixed(1)]),
+    /* The last day the glossary says the data covers, as its parts: the README
+       names the date when it says what the copies may not do. */
+    ...LAST_DAY.split('-').map(Number),
+    st.rightRuns,
+    st.strictRuns,
+    st.rightRuns - st.strictRuns,
+    ORDERS_ADDED_PER_COPY,
     ...f.shop,
     /* The two amounts the README's alt text names, from the runs. */
     f.hero.gold,

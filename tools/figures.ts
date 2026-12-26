@@ -54,6 +54,24 @@ export interface Data {
 
 export const data: Data = JSON.parse(readFileSync(resolve(root, 'src/generated/runs.json'), 'utf8'))
 
+/**
+ * The strict regrade, as `check:strict` last computed it.
+ *
+ * Read from the generated file rather than recomputed, because recomputing it
+ * means building five databases and replaying 480 queries against each, which
+ * neither the claims gate nor the page can do. `check:strict` refuses a file
+ * that disagrees with what it computes, so this is a cache with a gate on it
+ * rather than a number somebody typed.
+ */
+export interface Strict {
+  copies: { n: number; seed: number; hash: string }[]
+  conditions: Record<Condition, { right: number; strict: number; lost: number }>
+  rightRuns: number
+  strictRuns: number
+  untested: string[]
+}
+export const strict: Strict = JSON.parse(readFileSync(resolve(root, 'src/generated/strict.json'), 'utf8'))
+
 export const CONDITIONS: readonly Condition[] = ['schema', 'glossary', 'ontology']
 
 const sampled = data.runs.filter((r) => !r.greedy)

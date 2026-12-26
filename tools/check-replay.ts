@@ -49,58 +49,20 @@ import { DatabaseSync } from 'node:sqlite'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { data, type Question } from './figures.ts'
+import { PINNED_NOW, RECORDED_ROWS, RESIDUAL_CLOCK, grade, norm, pinClock, runnerFor } from './grading.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-/** The bench stored the first 20 rows of every result. */
-const RECORDED_ROWS = 20
-
-/**
- * The instant every replayed query reads as "now".
- *
- * 13 of the 480 recorded queries ask the clock: `date('now', '-30 days')`,
- * `strftime('%Y-%m', 'now')` and the like. Replaying those against the live
- * clock means this gate answers differently every day, and the audit simulated
- * forward and found the first divergence on 2026-12-25 and nine runs differing
- * from 2027-01-01. Because `npm run build` runs `npm run check`, that is not a
- * stale gate: it is every deploy from the 25th failing.
- *
- * So the clock is pinned to the day the runs were recorded. Any time on
- * 2026-12-21 reproduces every recorded row, verified against all 13.
- *
- * This is also a finding about the runs themselves, not only about the gate.
- * Four of those 13 were graded right, and they are right because the run
- * happened in December: Q19 schema seeds 1 and 3, and Q35 ontology seed 1 and
- * its greedy run. The page and the README say so.
- */
-const PINNED_NOW = '2026-12-21 12:00:00'
-
-/** The same query with its clock pinned. Nothing else is rewritten. */
-const pinClock = (sql: string): string => sql.replace(/'now'/gi, `'${PINNED_NOW}'`)
-
-/**
- * A clock the pin above does not reach.
- *
- * `pinClock` rewrites `'now'` and nothing else, so `CURRENT_TIMESTAMP`, a
- * double quoted `"now"`, or `date()` with no time value all still read the
- * machine's clock and bring back the failure the pin exists to prevent. No run
- * recorded so far uses those spellings, which is exactly why this is here: part
- * two records new model-written SQL, and a model writes whichever spelling it
- * likes. Respelling one query with `CURRENT_TIMESTAMP` passed this gate today
- * and would have failed it from the 25th.
- */
-const RESIDUAL_CLOCK =
-  /\bCURRENT_(?:DATE|TIME|TIMESTAMP)\b|"now"|\b(?:date|datetime|time|julianday|unixepoch)\s*\(\s*\)|\bstrftime\s*\(\s*'[^']*'\s*\)/i
-
 /*
- * The limit of the rule above, stated rather than left for the next reader.
+ * The rule, the clock pin and the residual clock pattern all live in
+ * `grading.ts` now, because part two's strict regrade needs the same rule and
+ * two copies of a rule drift the first time one is corrected. Their headers
+ * moved with them; what they say about these runs is unchanged.
  *
- * It reads the query as text, so a clock assembled at run time defeats it:
- * `'no' || 'w'` concatenates to `now` and nothing here can see that. The audit
- * raised it and called it contrived, and it is, but a gate's header is where a
- * known gap belongs. Every spelling a model has actually written is covered,
- * and `strftime('%Y-%m')` with no time value was added after the audit found
- * node:sqlite answering it with the current month.
+ * One thing worth keeping here, because it is about these runs rather than
+ * about the rule: four of the 13 clock reading runs were graded right because
+ * the run happened in December. Q19 schema seeds 1 and 3, and Q35 ontology
+ * seed 1 and its greedy run. The page and the README say so.
  */
 
 let failed = 0
@@ -116,47 +78,8 @@ const SEEDS_PER_CONDITION = 4
 
 const db = new DatabaseSync(resolve(root, 'public/data/shop.db'), { readOnly: true })
 
-const run = (sql: string): { rows: unknown[][] | null; error: string | null } => {
-  try {
-    const stmt = db.prepare(sql)
-    stmt.setReadBigInts(false)
-    return { rows: (stmt.all() as Record<string, unknown>[]).map((r) => Object.values(r)), error: null }
-  } catch (e) {
-    return { rows: null, error: e instanceof Error ? e.message : String(e) }
-  }
-}
+const run = runnerFor(db)
 
-/* ---- the bench's grading rule, reimplemented ---- */
-
-/** Numbers as numbers, text trimmed, the way the bench normalises before comparing. */
-const norm = (v: unknown): unknown => {
-  if (typeof v === 'number') return v
-  if (typeof v === 'string') {
-    const s = v.trim()
-    const n = Number(s.replace(/,/g, ''))
-    return s !== '' && Number.isFinite(n) ? Math.round(n * 100) / 100 : s
-  }
-  return v
-}
-
-const sameValue = (a: unknown, b: unknown): boolean => {
-  const x = norm(a)
-  const y = norm(b)
-  if (typeof x === 'number' && typeof y === 'number') return Math.abs(x - y) <= 0.011 + 1e-4 * Math.abs(y)
-  return x === y
-}
-
-const grade = (q: Question, rows: unknown[][] | null): boolean => {
-  if (!rows || rows.length === 0) return false
-  if (q.kind === 'scalar') return rows.length === 1 && rows[0].some((v) => sameValue(v, q.gold))
-  const gold = new Set((q.gold as unknown[]).map((x) => norm(x)))
-  const columns = rows[0].length
-  for (let j = 0; j < columns; j++) {
-    const got = new Set(rows.map((r) => norm(r[j])))
-    if (got.size === gold.size && [...got].every((v) => gold.has(v))) return true
-  }
-  return false
-}
 
 const byId = new Map(data.questions.map((q) => [q.id, q]))
 const normal = (rows: unknown): string => JSON.stringify(rows, (_k, v) => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 100) / 100 : v))
