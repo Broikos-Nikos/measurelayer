@@ -56,6 +56,48 @@ The gate replays them against a fixed instant on the day they were recorded, bec
 
 **4 of those 13 runs are graded right because the run happened in December**, on **Q19** and **Q35**. All four ask for this month: a query counting from the start of the current month lands on the right rows in December 2026 and would not in February 2027. The one query here that asks for the last 30 days is wrong in every condition. They are counted in the percentages above exactly as the bench recorded them, and they are named here so that a reader can discount them.
 
+## Right on this shop, or right on any shop
+
+Every percentage above is a count of right answers **on this database**. A
+wrong query can give the right number on one database: ask for last month's
+cancellations, count this month's, and in a week when the two are equal the
+page says right.
+
+So `npm run check:strict` regrades every right run on **five perturbed copies**
+of the shop. The copies rescale the amounts, move the refunds to other orders
+and add 25 orders, and each one still obeys every rule the glossary and the
+schema state: one invoice per order at most, paid, shipped and delivered orders
+have a paid invoice, cancelled orders have none, nothing is dated after
+2026-12-16. What the glossary does **not** state is left free, deliberately: an
+invoice's amount may differ from its order's, refunds may sit on paid and
+shipped orders rather than only delivered ones, and on one copy a refund may
+exceed its order. Holding those steady would hide exactly the queries this is
+looking for, because `SUM(invoices.amount_eur)` is right on every copy where
+the amounts always match. Each question's gold is recomputed by running its own
+gold query on each copy.
+
+A run is **strictly right** when it is right here and on all five copies.
+
+| | schema | glossary | ontology |
+|---|---|---|---|
+| right on this shop | 31 of 120, 25.8% | 85 of 120, 70.8% | 91 of 120, 75.8% |
+| strictly right | 21, 17.5% | 72, 60.0% | 81, 67.5% |
+| right here, wrong on a copy | 10 | 13 | 10 |
+
+**Strictly right: schema 21, glossary 72, ontology 81.** 33 of the 207 right
+sampled runs, one in six, were right about this data rather than about the
+question. The ordering survives it: the schema loses the largest share, nearly
+a third of what it had, and the ontology the smallest.
+
+The base is the sampled runs, 120 per condition, the same base as every
+percentage above. The first version of this table counted all 480 runs instead,
+and printed its schema percentage directly under the page's 26: two percentages
+of two different denominators, one beneath the other.
+
+The headline percentages are not restated in strict terms, because they are
+counts of the bench's own verdicts and are quoted elsewhere as such. This
+stands beside them rather than replacing them.
+
 ## What this is not evidence for
 
 **In all three conditions the model wrote the SQL.** The texts changed what it knew, not who computed the figure. A 71 percent guess is a better guess and still a guess, so nothing here shows that a business figure has stopped being one. The part of this project that would show that, a compiled measure layer where the model picks a defined measure and code assembles the query, is not in this repository yet and has no recorded run, so it is not claimed anywhere on the page.
