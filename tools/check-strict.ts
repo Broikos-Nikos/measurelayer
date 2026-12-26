@@ -301,6 +301,46 @@ for (const [label, want] of Object.entries(wanted)) {
     }
   }
 }
+/*
+ * The header row, STR-A2. Reading the cells by position and not the labels
+ * over them leaves the table sayable backwards: swap the header to glossary,
+ * schema, ontology with every number left where it is and the table claims the
+ * glossary had 31 right, with every gate green. The columns are named here in
+ * the order this gate computes them.
+ */
+/* Found by its position above the rows rather than by its own text, so a
+   header that has been edited is reported as what it now says rather than as
+   missing. */
+const lines = text.split(/\r?\n/)
+const firstRow = lines.findIndex((l) => l.trimStart().startsWith('| right on this shop |'))
+const header = firstRow > 1 ? lines[firstRow - 2] : undefined
+const headerWanted = `| | ${CONDITIONS.join(' | ')} |`
+if (!header || header.trim() !== headerWanted) {
+  fail(`the strict table's header is ${JSON.stringify(header?.trim() ?? 'missing')} and this gate reads its columns as ${JSON.stringify(headerWanted)}`, 'Cells read by position mean nothing if the labels over them can move.')
+} else cells += 3
+
+/*
+ * Figures written as words, STR-A3, which is the C4 class of 22 December: a
+ * number a reader takes away is still a number when it is spelled. "One in
+ * six" and "nearly a third" both passed every gate while the digits around
+ * them were held, and "one in three" passed as well.
+ */
+/* A phrase can sit across a line break, so words are looked for in the text
+   with its whitespace collapsed, the way check:claims reads it. */
+const flat = text.replace(/\s+/g, ' ')
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
+const lostShare = computedLost() / sampled.filter((r) => r.correct).length
+const oneIn = `one in ${WORDS[Math.round(1 / lostShare)] ?? Math.round(1 / lostShare)}`
+cells += 1
+if (!flat.includes(oneIn)) {
+  fail(`the README does not say ${JSON.stringify(oneIn)}`, `${computedLost()} of ${sampled.filter((r) => r.correct).length} right runs is one in ${(1 / lostShare).toFixed(2)}, and a figure spelled out is still a figure.`)
+}
+const schemaShare = table.schema.lost / table.schema.right
+cells += 1
+if (!(schemaShare > 0.28 && schemaShare <= 1 / 3) || !flat.includes('nearly a third')) {
+  fail(`the README says "nearly a third" of the schema's right runs and this gate computes ${table.schema.lost} of ${table.schema.right}, ${(100 * schemaShare).toFixed(1)}%`, 'Either the words or the number moved. A third is 33.3%, and nearly a third is read here as between 28 and 33.3.')
+}
+
 const sentence = /strictly right[^.]*?schema (\d+), glossary (\d+), ontology (\d+)/i.exec(text)
 if (!sentence) {
   fail('the README no longer states the strict counts in a sentence', 'The table is held above; the sentence under it is what a reader quotes.')
